@@ -93,3 +93,62 @@ def get_chunking_config() -> dict[str, Any]:
 
 def get_inference_config() -> dict[str, Any]:
     return _load_yaml()["inference"]
+
+
+# ── Settings container for object-oriented access ───────────────────────────
+class Settings:
+    @property
+    def demo_mode(self) -> bool:
+        return os.getenv("DEMO_MODE", "false").lower() == "true"
+
+    @property
+    def hf_api_token(self) -> str:
+        return os.getenv("HF_API_TOKEN", "").strip()
+
+    @property
+    def supabase_url(self) -> str:
+        return os.getenv("SUPABASE_URL", "").strip()
+
+    @property
+    def supabase_anon_key(self) -> str:
+        return os.getenv("SUPABASE_ANON_KEY", "").strip()
+
+    @property
+    def supabase_service_role_key(self) -> str:
+        return os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+
+    @property
+    def supabase_db_url(self) -> str:
+        return os.getenv("SUPABASE_DB_URL", "").strip()
+
+    @property
+    def supabase_bucket(self) -> str:
+        return os.getenv("SUPABASE_BUCKET", "user-files").strip()
+
+    @property
+    def fernet_key(self) -> str:
+        return os.getenv("FERNET_KEY", "").strip()
+
+    @property
+    def app_secret_key(self) -> str:
+        return os.getenv("APP_SECRET_KEY", "").strip()
+
+    @property
+    def google_oauth_client_id(self) -> str:
+        return os.getenv("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+
+    @property
+    def google_oauth_client_secret(self) -> str:
+        return os.getenv("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
+
+    @property
+    def google_redirect_uri(self) -> str:
+        return os.getenv("GOOGLE_REDIRECT_URI", "http://localhost:8501/oauth/callback/google").strip()
+
+
+_global_settings = Settings()
+
+
+def get_settings() -> Settings:
+    """Return application settings instance."""
+    return _global_settings
