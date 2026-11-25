@@ -20,6 +20,7 @@ from agentdesk.mail.digest import (
 from agentdesk.mail.filter_translator import translate_natural_language_query
 from agentdesk.mail.gmail import (
     GmailProvider,
+    _OAUTH_CODE_VERIFIERS,
     exchange_code_for_tokens,
     get_gmail_auth_url,
 )
@@ -42,7 +43,11 @@ if "code" in query_params:
     state = query_params.get("state")
     with st.spinner("Exchanging authorization code for secure access tokens..."):
         try:
-            token_data = exchange_code_for_tokens(auth_code, state)
+            token_data = exchange_code_for_tokens(
+                auth_code,
+                state,
+                code_verifier=st.session_state.get("oauth_code_verifier"),
+            )
             gmail_email = token_data.get("email", "connected-account@gmail.com")
 
             # If user was logged out (e.g. server restart or new tab), automatically establish session
@@ -128,7 +133,9 @@ with col_acc2:
     else:
         if GOOGLE_OAUTH_CLIENT_ID and not GOOGLE_OAUTH_CLIENT_ID.startswith("13518186674-placeholder"):
             try:
-                auth_url, _ = get_gmail_auth_url()
+                auth_url, auth_state = get_gmail_auth_url()
+                if auth_state and auth_state in _OAUTH_CODE_VERIFIERS:
+                    st.session_state["oauth_code_verifier"] = _OAUTH_CODE_VERIFIERS[auth_state]
                 st.link_button("🔗 Connect Gmail", auth_url, type="primary")
             except Exception as e:
                 st.button("🔗 Connect Gmail", disabled=True, help=f"Google OAuth: {e}")

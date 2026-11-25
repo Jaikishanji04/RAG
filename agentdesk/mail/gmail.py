@@ -27,6 +27,9 @@ GMAIL_READONLY_SCOPES = [
     "openid",
 ]
 
+# Cache verifiers by state so token exchange restores matching PKCE verifier across redirects
+_OAUTH_CODE_VERIFIERS: dict[str, str] = {}
+
 
 def get_gmail_oauth_flow(state: str | None = None) -> Flow:
     """Create Google OAuth Flow instance configured with web client credentials."""
@@ -43,9 +46,7 @@ def get_gmail_oauth_flow(state: str | None = None) -> Flow:
         client_config,
         scopes=GMAIL_READONLY_SCOPES,
         state=state,
-        autogenerate_code_verifier=False,
     )
-    flow.autogenerate_code_verifier = False
     flow.redirect_uri = GOOGLE_REDIRECT_URI
     return flow
 
@@ -61,12 +62,17 @@ def get_gmail_auth_url(state: str | None = None) -> tuple[str, str]:
         include_granted_scopes="true",
         prompt="consent", # Force refresh_token on consent
     )
+    if flow.code_verifier and returned_state:
+        _OAUTH_CODE_VERIFIERS[returned_state] = flow.code_verifier
     return auth_url, returned_state
 
 
-def exchange_code_for_tokens(code: str, state: str | None = None) -> dict[str, Any]:
+def exchange_code_for_tokens(code: str, state: str | None = None, code_verifier: str | None = None) -> dict[str, Any]:
     """Exchange OAuth authorization code for access and refresh tokens."""
     flow = get_gmail_oauth_flow(state=state)
+    verifier = code_verifier or (state and _OAUTH_CODE_VERIFIERS.pop(state, None))
+    if verifier:
+        flow.code_verifier = verifier
     flow.fetch_token(code=code)
     creds = flow.credentials
 
