@@ -43,11 +43,13 @@ def translate_natural_language_query(nl_query: str) -> tuple[MailFilter, str]:
         gmail_parts.append(f"newer_than:{days}d")
 
     # 4. Sender extraction (e.g. "from prof", "from alice@domain.com")
-    from_match = re.search(r"from\s+([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}|[A-Za-z0-9_-]+)", nl_query, re.IGNORECASE)
+    from_match = re.search(r"\bfrom\s+([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}|[A-Za-z0-9_-]+)", nl_query, re.IGNORECASE)
     if from_match:
-        sender_val = from_match.group(1)
-        mf.from_sender = sender_val
-        gmail_parts.append(f"from:{sender_val}")
+        sender_val = from_match.group(1).strip()
+        # Avoid treating temporal words ("from today", "from yesterday", "from last week") as senders
+        if sender_val.lower() not in ["today", "yesterday", "last", "this", "me", "now", "here"]:
+            mf.from_sender = sender_val
+            gmail_parts.append(f"from:{sender_val}")
 
     # 5. Subject extraction (e.g. "subject assignment", "about project")
     subj_match = re.search(r"(?:subject|about)\s+['\"]?([a-zA-Z0-9_\s-]+?)['\"]?(?:\s+in|\s+from|\s+last|$)", nl_query, re.IGNORECASE)
@@ -69,14 +71,19 @@ def translate_natural_language_query(nl_query: str) -> tuple[MailFilter, str]:
         "show", "find", "search", "mails", "mail", "emails", "email", "unread",
         "attachments", "attachment", "today", "yesterday", "last", "days", "day",
         "from", "related to", "about", "what needs my reply", "summarize", "summarise",
+        "the", "with", "for", "and", "in", "get", "all", "please",
     ]:
-        residual = residual.replace(stop_phrase, " ")
+        residual = re.sub(rf"\b{stop_phrase}\b", " ", residual)
+
+    if mf.from_sender:
+        residual = residual.replace(mf.from_sender.lower(), " ")
 
     residual_words = [w for w in residual.split() if len(w) > 2]
-    if residual_words and not mf.subject:
+    if residual_words and not mf.subject and not (mf.from_sender and not residual_words):
         keyword = " ".join(residual_words[:3])
-        mf.query = keyword
-        gmail_parts.append(keyword)
+        if keyword.strip():
+            mf.query = keyword
+            gmail_parts.append(keyword)
 
     # Fallback to general query if nothing specific parsed
     if not gmail_parts:
