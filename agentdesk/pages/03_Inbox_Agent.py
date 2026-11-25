@@ -72,6 +72,8 @@ if "code" in query_params:
         except Exception as exc:
             logger.error("OAuth callback error: %s", exc)
             st.error(f"OAuth exchange failed: {exc}")
+            st.info("💡 The authorization code was from an earlier session. Click 'One-Click Quick Login' or 'Connect Gmail' below to refresh.")
+            st.query_params.clear()
 
 # ── Auth Check ────────────────────────────────────────────────────────────────
 if not st.session_state.get("user"):
