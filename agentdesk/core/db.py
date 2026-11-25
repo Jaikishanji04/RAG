@@ -26,8 +26,11 @@ def get_client(user_jwt: str | None = None):
     try:
         from supabase import Client, create_client
         client: Client = create_client(SUPABASE_URL, SUPABASE_ANON_KEY)
-        if user_jwt:
-            client.auth.set_session(user_jwt, "")
+        if user_jwt and user_jwt.count(".") == 2:
+            try:
+                client.auth.set_session(user_jwt, "")
+            except Exception as e:
+                logger.debug("set_session with user_jwt failed: %s", e)
         return client
     except Exception as exc:
         logger.error("Failed to create Supabase client: %s", type(exc).__name__)
