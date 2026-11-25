@@ -43,7 +43,9 @@ def get_gmail_oauth_flow(state: str | None = None) -> Flow:
         client_config,
         scopes=GMAIL_READONLY_SCOPES,
         state=state,
+        autogenerate_code_verifier=False,
     )
+    flow.autogenerate_code_verifier = False
     flow.redirect_uri = GOOGLE_REDIRECT_URI
     return flow
 
