@@ -192,7 +192,10 @@ if (run_search or quick_prompt) and effective_query:
     with st.spinner("Fetching and sanitizing messages..."):
         messages = provider.search(mail_filter)
 
-    if not messages:
+    provider_error = getattr(provider, "last_error", None)
+    if provider_error:
+        st.error(f"⚠️ {provider_error}")
+    elif not messages:
         st.info("No matching emails found for this query.")
         st.caption("💡 Tip: Try queries like `'all mails'`, `'show unread mails'`, or searching by sender or keyword (e.g. `'Google'` or `'security'`).")
     else:

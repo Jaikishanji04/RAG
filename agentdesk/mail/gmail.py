@@ -45,7 +45,6 @@ def get_gmail_oauth_flow(state: str | None = None) -> Flow:
         state=state,
     )
     flow.redirect_uri = GOOGLE_REDIRECT_URI
-    flow.autogenerate_code_verifier = False
     return flow
 
 
@@ -91,6 +90,7 @@ class GmailProvider(MailProvider):
 
     def __init__(self, refresh_token: str, user_id: str) -> None:
         self.user_id = user_id
+        self.last_error: str | None = None
         self.creds = Credentials(
             token=None,
             refresh_token=refresh_token,
@@ -121,6 +121,7 @@ class GmailProvider(MailProvider):
         return " ".join(parts).strip()
 
     def search(self, filters: MailFilter) -> list[MailMessage]:
+        self.last_error = None
         query = self._build_query_string(filters)
         max_res = min(filters.max_results, 25)
 
@@ -132,6 +133,14 @@ class GmailProvider(MailProvider):
             ).execute()
         except Exception as exc:
             logger.error("Gmail list API failed: %s", exc)
+            err_str = str(exc)
+            if "accessNotConfigured" in err_str or "has not been used in project" in err_str:
+                self.last_error = (
+                    "Gmail API is not enabled in your Google Cloud project yet. "
+                    "Enable it at https://console.developers.google.com/apis/api/gmail.googleapis.com/overview?project=97649048954 and retry."
+                )
+            else:
+                self.last_error = f"Gmail API error: {exc}"
             return []
 
         message_summaries = resp.get("messages", [])
