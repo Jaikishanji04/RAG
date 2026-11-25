@@ -34,7 +34,7 @@ def translate_natural_language_query(nl_query: str) -> tuple[MailFilter, str]:
     elif "yesterday" in q_lower:
         mf.newer_than_days = 2
         gmail_parts.append("newer_than:2d")
-    elif "week" in q_lower:
+    elif "week" in q_lower or "digest" in q_lower or "recent" in q_lower:
         mf.newer_than_days = 7
         gmail_parts.append("newer_than:7d")
     elif days_match:
@@ -47,7 +47,7 @@ def translate_natural_language_query(nl_query: str) -> tuple[MailFilter, str]:
     if from_match:
         sender_val = from_match.group(1).strip()
         # Avoid treating temporal words ("from today", "from yesterday", "from last week") as senders
-        if sender_val.lower() not in ["today", "yesterday", "last", "this", "me", "now", "here"]:
+        if sender_val.lower() not in ["today", "yesterday", "last", "this", "me", "now", "here", "week", "month"]:
             mf.from_sender = sender_val
             gmail_parts.append(f"from:{sender_val}")
 
@@ -68,18 +68,20 @@ def translate_natural_language_query(nl_query: str) -> tuple[MailFilter, str]:
     # 7. Topic / keyword query (extract residual key phrases)
     residual = q_lower
     for stop_phrase in [
-        "show", "find", "search", "mails", "mail", "emails", "email", "unread",
-        "attachments", "attachment", "today", "yesterday", "last", "days", "day",
-        "from", "related to", "about", "what needs my reply", "summarize", "summarise",
-        "the", "with", "for", "and", "in", "get", "all", "please",
+        "show", "find", "search", "mails", "mail", "emails", "email", "messages", "message",
+        "unread", "attachments", "attachment", "today", "yesterday", "last", "days", "day",
+        "week", "month", "from", "related to", "about", "what needs my reply", "summarize",
+        "summarise", "the", "with", "for", "and", "in", "get", "all", "please", "new",
+        "recent", "latest", "inbox", "digest", "daily", "create", "check", "view", "list",
+        "my", "any", "me",
     ]:
         residual = re.sub(rf"\b{stop_phrase}\b", " ", residual)
 
     if mf.from_sender:
-        residual = residual.replace(mf.from_sender.lower(), " ")
+        residual = re.sub(rf"\b{re.escape(mf.from_sender.lower())}\b", " ", residual)
 
     residual_words = [w for w in residual.split() if len(w) > 2]
-    if residual_words and not mf.subject and not (mf.from_sender and not residual_words):
+    if residual_words and not mf.subject:
         keyword = " ".join(residual_words[:3])
         if keyword.strip():
             mf.query = keyword
@@ -87,7 +89,8 @@ def translate_natural_language_query(nl_query: str) -> tuple[MailFilter, str]:
 
     # Fallback to general query if nothing specific parsed
     if not gmail_parts:
-        gmail_parts.append(nl_query.strip())
+        gmail_parts.append("newer_than:14d")
+        mf.newer_than_days = 14
         mf.query = nl_query.strip()
 
     display_syntax = " ".join(gmail_parts)
