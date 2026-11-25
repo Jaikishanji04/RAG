@@ -28,14 +28,15 @@ if "user" not in st.session_state and not _settings.demo_mode:
     st.warning("Please log in from the Home page.")
     st.stop()
 
+user = st.session_state.get("user")
 user_id: str = (
-    st.session_state.get("user", {}).get("id", "demo")
-    if not _settings.demo_mode
+    (user.get("id", "demo") if isinstance(user, dict) else getattr(user, "id", "demo"))
+    if not _settings.demo_mode and user
     else "demo"
 )
 user_email: str = (
-    st.session_state.get("user", {}).get("email", "demo@agentdesk.app")
-    if not _settings.demo_mode
+    (user.get("email", "demo@agentdesk.app") if isinstance(user, dict) else getattr(user, "email", "demo@agentdesk.app"))
+    if not _settings.demo_mode and user
     else "demo@agentdesk.app"
 )
 
