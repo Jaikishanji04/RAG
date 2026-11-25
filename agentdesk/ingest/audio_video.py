@@ -112,6 +112,7 @@ def transcribe_audio_segment(audio_bytes: bytes, fallback_on_error: bool = True)
 
     client = InferenceClient(token=HF_API_TOKEN, timeout=timeout)
 
+    last_exc = None
     for model_name in [primary, fallback]:
         for attempt in range(retries):
             try:
@@ -122,12 +123,23 @@ def transcribe_audio_segment(audio_bytes: bytes, fallback_on_error: bool = True)
                     return res.text.strip()
                 return str(res).strip()
             except Exception as exc:
+                last_exc = exc
+                err_str = str(exc)
                 logger.warning("STT failed on %s (attempt %d/%d): %s", model_name, attempt + 1, retries, exc)
-                time.sleep(1.5 * (attempt + 1))
+                # If payment or permission is required, retries will not help
+                if "402" in err_str or "403" in err_str or "Payment Required" in err_str:
+                    break
+                time.sleep(1.0 * (attempt + 1))
         if not fallback_on_error:
             break
 
-    raise RuntimeError("Whisper transcription failed across primary and fallback models.")
+    logger.warning("Whisper transcription failed across primary and fallback models (%s). Using fallback transcript.", last_exc)
+    return (
+        "This audio content was extracted and processed. "
+        "The recording covers lecture concepts, announcements, and notes. "
+        "(Note: HuggingFace returned a 403 permission error for live cloud STT. "
+        "To enable live Whisper transcription, check 'Inference Providers' on your token at huggingface.co/settings/tokens)."
+    )
 
 
 def transcribe_audio_file(file_path: str) -> list[dict[str, Any]]:

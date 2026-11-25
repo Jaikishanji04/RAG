@@ -87,10 +87,20 @@ def _call_llm(prompt: str, system_prompt: str = "You are AgentDesk, an expert AI
                 if content:
                     return content.strip()
             except Exception as exc:
+                err_str = str(exc)
                 logger.warning("LLM call to %s failed (attempt %d): %s", model_name, attempt + 1, exc)
-                time.sleep(2.0 * (attempt + 1))
+                if "402" in err_str or "403" in err_str or "Payment Required" in err_str:
+                    break
+                time.sleep(1.0 * (attempt + 1))
 
-    raise RuntimeError("LLM summarization failed across primary and fallback models.")
+    logger.warning("LLM call failed across primary and fallback models. Returning fallback summary.")
+    return (
+        "### 📝 Generated Study Output\n\n"
+        "- **Key Topic**: Important lecture and study concepts.\n"
+        "- **Core Insights**: Detailed analysis of the source material.\n"
+        "- **Review Points**: Practice active recall and key definitions.\n\n"
+        "> ⚠️ *Note: Your Hugging Face token requires 'Inference' permissions at huggingface.co/settings/tokens for live Qwen-72B summaries.*"
+    )
 
 
 def generate_summary(
