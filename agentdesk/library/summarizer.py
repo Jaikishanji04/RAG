@@ -234,6 +234,42 @@ def _extractive_study_output(full_text: str, kind: str = "detailed", language: s
         )
 
 
+def generate_one_line_summary(full_text: str, title: str = "") -> str:
+    """Generate a crisp, high-impact one-line executive summary of what the content is all about."""
+    cleaned = full_text.strip()
+    if not cleaned:
+        return f"Study content and reference material for {title or 'the uploaded document'}."
+
+    prompt = (
+        "In ONE single clear, factual, and informative sentence (maximum 30 words), "
+        "explain exactly what this video, lecture, or document is all about. "
+        "State the main subject, the key individuals or themes involved, and the primary objective.\n\n"
+        f"Title: {title}\n"
+        f"Content excerpt:\n{cleaned[:3000]}"
+    )
+    llm_res = _call_llm(prompt, system_prompt="You are an expert academic editor. Respond with exactly one informative summary sentence.")
+    if llm_res and len(llm_res.strip()) > 15:
+        res = llm_res.strip().strip('"').strip("'")
+        # Extract first sentence
+        first_sentence = re.split(r'(?<=[.!?])\s+', res)[0].strip()
+        if len(first_sentence) > 15:
+            return first_sentence
+
+    # Extractive fallback
+    raw_sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', cleaned) if 20 < len(s.strip()) < 220]
+    if raw_sentences:
+        # Check for topical or introductory indicator keywords
+        indicators = ["announc", "introduc", "crew", "mission", "artemis", "discuss", "explain", "present", "overview", "focus", "covers", "study", "lecture", "report", "aims", "purpose"]
+        for s in raw_sentences[:6]:
+            if any(w in s.lower() for w in indicators):
+                return s
+        return raw_sentences[0]
+
+    if title:
+        return f"A structured study guide and thematic overview covering the key concepts in {title}."
+    return "A structured study guide and thematic overview covering the core concepts of the provided material."
+
+
 def generate_summary(
     full_text: str,
     kind: str = "detailed",

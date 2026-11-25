@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import pathlib
+import re
 import sys
 import tempfile
 import uuid
@@ -25,7 +26,7 @@ from agentdesk.ingest.pdf import extract_pdf_pages
 from agentdesk.ingest.pptx import extract_pptx_slides
 from agentdesk.ingest.tabular import extract_tabular_data
 from agentdesk.ingest.youtube import download_youtube_audio
-from agentdesk.library.summarizer import generate_summary
+from agentdesk.library.summarizer import generate_one_line_summary, generate_summary
 from agentdesk.rag.citations import build_sources_expander_data, format_citation
 from agentdesk.rag.embeddings import get_embeddings
 from agentdesk.rag.retriever import HybridRetriever
@@ -69,10 +70,18 @@ if "chat_messages" not in st.session_state:
     st.session_state["chat_messages"] = []
 if "latest_summary" not in st.session_state:
     st.session_state["latest_summary"] = None
+if "one_line_summary" not in st.session_state:
+    st.session_state["one_line_summary"] = None
 if "latest_flashcards" not in st.session_state:
     st.session_state["latest_flashcards"] = None
 if "latest_quiz" not in st.session_state:
     st.session_state["latest_quiz"] = None
+if "media_bytes" not in st.session_state:
+    st.session_state["media_bytes"] = None
+if "media_format" not in st.session_state:
+    st.session_state["media_format"] = None
+if "flashcard_idx" not in st.session_state:
+    st.session_state["flashcard_idx"] = 0
 
 # Header
 st.title("📚 Study Workspace")
@@ -159,6 +168,8 @@ if process_btn:
 
                 if ext in ["mp3", "wav", "m4a", "mp4", "mkv", "webm"]:
                     source_type = "video" if ext in ["mp4", "mkv", "webm"] else "audio"
+                    st.session_state["media_bytes"] = file_bytes
+                    st.session_state["media_format"] = ext
                     status_text.text(f"Extracting audio from {fname} with ffmpeg & transcribing with Whisper...")
                     progress_bar.progress(35)
                     with tempfile.NamedTemporaryFile(delete=False, suffix=f".{ext}") as tmp:
@@ -214,9 +225,10 @@ if process_btn:
                 c["embedding"] = emb
 
             # 5. Summarization & Study Output Generation
-            status_text.text(f"Generating {summary_type} with Qwen2.5-72B-Instruct...")
+            status_text.text(f"Generating {summary_type} & executive summary...")
             progress_bar.progress(85)
             full_text = "\n\n".join(chunk_texts)
+            one_line_summary = generate_one_line_summary(full_text, title=file_title)
             primary_summary = generate_summary(full_text, kind=summary_type, language=language)
             flashcards = generate_summary(full_text, kind="flashcards", language=language)
             quiz = generate_summary(full_text, kind="quiz", language=language)
@@ -267,6 +279,7 @@ if process_btn:
             st.session_state["active_file_type"] = source_type
             st.session_state["active_df"] = loaded_df
             st.session_state["active_chunks"] = chunks
+            st.session_state["one_line_summary"] = one_line_summary
             st.session_state["latest_summary"] = primary_summary
             st.session_state["latest_flashcards"] = flashcards
             st.session_state["latest_quiz"] = quiz
@@ -345,26 +358,134 @@ if active_df is not None:
                     st.code(qa_res["code"], language="python")
 
 # ── Study Outputs Display ─────────────────────────────────────────────────────
-if st.session_state.get("latest_summary"):
+if st.session_state.get("latest_summary") or st.session_state.get("active_chunks"):
     st.divider()
-    st.subheader(f"📖 Study Outputs: {st.session_state.get('active_file_title', 'Document')}")
+    active_title = st.session_state.get("active_file_title", "Document")
+    st.subheader(f"📖 Study Outputs: {active_title}")
 
-    out_tab1, out_tab2, out_tab3, out_tab4 = st.tabs(["📝 Summary & Notes", "🗂️ Flashcards", "❓ Quiz", "📜 Full Text / Transcripts"])
+    # Ensure one-line summary exists
+    if not st.session_state.get("one_line_summary") and st.session_state.get("active_chunks"):
+        all_txt = "\n\n".join([c.get("content", "") for c in st.session_state["active_chunks"]])
+        st.session_state["one_line_summary"] = generate_one_line_summary(all_txt, title=active_title)
+
+    # 1. High-Impact Executive Summary Callout
+    one_liner = st.session_state.get("one_line_summary")
+    if one_liner:
+        st.info(f"🎯 **What This Content Is All About (Executive Overview):**\n\n> *\"{one_liner}\"*")
+
+    # 2. Source Media Player (Audio / Video) if media was uploaded
+    if st.session_state.get("media_bytes"):
+        with st.expander("▶️ Source Media Player (Audio / Video)", expanded=False):
+            m_fmt = st.session_state.get("media_format", "mp3")
+            if m_fmt in ["mp4", "mkv", "webm"]:
+                st.video(st.session_state["media_bytes"], format=f"video/{m_fmt}")
+            else:
+                st.audio(st.session_state["media_bytes"], format=f"audio/{m_fmt}")
+
+    # 3. Action Toolbar (Download Notes, Transcript, Switch View)
+    col_dl1, col_dl2, col_switch, col_btn = st.columns([1.2, 1.2, 1.6, 1])
+    with col_dl1:
+        st.download_button(
+            "📥 Download Notes (.md)",
+            data=st.session_state.get("latest_summary", ""),
+            file_name=f"{active_title}_notes.md",
+            mime="text/markdown",
+            use_container_width=True,
+        )
+    with col_dl2:
+        transcript_content = "\n\n".join([
+            f"[{c.get('metadata', {}).get('location', f'Chunk {i+1}')}]\n{c.get('content')}"
+            for i, c in enumerate(st.session_state.get("active_chunks", []))
+        ])
+        st.download_button(
+            "📜 Export Transcript (.txt)",
+            data=transcript_content,
+            file_name=f"{active_title}_transcript.txt",
+            mime="text/plain",
+            use_container_width=True,
+        )
+    with col_switch:
+        new_view = st.selectbox(
+            "Switch Study View",
+            ["Detailed Notes", "Short Summary", "Key Points", "Glossary", "Timeline"],
+            label_visibility="collapsed",
+            key="switch_study_view_select",
+        )
+    with col_btn:
+        if st.button("🔄 Generate View", use_container_width=True):
+            with st.spinner(f"Generating {new_view}..."):
+                all_txt = "\n\n".join([c.get("content", "") for c in st.session_state.get("active_chunks", [])])
+                st.session_state["latest_summary"] = generate_summary(all_txt, kind=new_view, language=language)
+                st.rerun()
+
+    out_tab1, out_tab2, out_tab3, out_tab4 = st.tabs([
+        "📝 Summary & Notes",
+        "🗂️ Flashcards",
+        "❓ Quiz",
+        "📜 Full Text / Transcripts",
+    ])
 
     with out_tab1:
-        st.markdown(st.session_state["latest_summary"])
+        st.markdown(st.session_state.get("latest_summary", "No summary available."))
 
     with out_tab2:
-        st.markdown(st.session_state.get("latest_flashcards", "No flashcards generated."))
+        raw_fc = st.session_state.get("latest_flashcards", "")
+        # Parse into structured cards
+        fc_cards: list[tuple[str, str]] = []
+        for card_raw in raw_fc.split("---"):
+            card_clean = card_raw.strip()
+            if not card_clean:
+                continue
+            q_match = re.search(r"\*\*Q\*\*:\s*(.+?)(?=\*\*A\*\*|$)", card_clean, re.DOTALL)
+            a_match = re.search(r"\*\*A\*\*:\s*(.+)", card_clean, re.DOTALL)
+            if q_match and a_match:
+                fc_cards.append((q_match.group(1).strip(), a_match.group(1).strip()))
+
+        if fc_cards:
+            fc_idx = st.session_state.get("flashcard_idx", 0)
+            if fc_idx >= len(fc_cards):
+                fc_idx = 0
+                st.session_state["flashcard_idx"] = 0
+
+            st.caption(f"Interactive Flashcard Practicer · Card {fc_idx + 1} of {len(fc_cards)}")
+            st.info(f"### ❓ {fc_cards[fc_idx][0]}")
+            with st.expander("💡 Reveal Answer", expanded=False):
+                st.success(f"**Answer:** {fc_cards[fc_idx][1]}")
+
+            c_prev, c_next, _ = st.columns([1, 1, 3])
+            with c_prev:
+                if st.button("⬅️ Previous", disabled=(fc_idx == 0), key="fc_prev_btn"):
+                    st.session_state["flashcard_idx"] = max(0, fc_idx - 1)
+                    st.rerun()
+            with c_next:
+                if st.button("Next ➡️", disabled=(fc_idx == len(fc_cards) - 1), key="fc_next_btn"):
+                    st.session_state["flashcard_idx"] = min(len(fc_cards) - 1, fc_idx + 1)
+                    st.rerun()
+
+            with st.expander("📋 View All Flashcards in List Mode"):
+                for i, (q, a) in enumerate(fc_cards, 1):
+                    st.markdown(f"**{i}. Question:** {q}\n\n**Answer:** {a}\n\n---")
+        else:
+            st.markdown(raw_fc or "No flashcards generated.")
 
     with out_tab3:
         st.markdown(st.session_state.get("latest_quiz", "No quiz generated."))
 
     with out_tab4:
         st.caption("Extracted chunks with source anchors:")
-        for c in st.session_state.get("active_chunks", []):
+        search_kw = st.text_input(
+            "🔍 Filter transcript / sections by keyword",
+            placeholder="Type keyword to filter (e.g. Douglas, Moon, training)...",
+            key="transcript_search_input",
+        )
+        chunks_to_show = st.session_state.get("active_chunks", [])
+        if search_kw.strip():
+            chunks_to_show = [c for c in chunks_to_show if search_kw.lower() in c.get("content", "").lower()]
+            st.caption(f"Showing {len(chunks_to_show)} matching sections:")
+
+        for c in chunks_to_show:
             loc = c.get("metadata", {}).get("location", f"Chunk {c.get('chunk_index')}")
-            st.markdown(f"**[{loc}]**")
+            st.markdown(f"**`{loc}`**")
             st.markdown(f"> {c.get('content')}")
 
 # ── Interactive RAG Chat Section ──────────────────────────────────────────────
@@ -427,6 +548,16 @@ if prompt := st.chat_input("Ask a question about this content..."):
                     from agentdesk.library.summarizer import _call_llm
                     answer = _call_llm(rag_prompt)
 
+                if not answer:
+                    # Robust fallback if cloud LLM is down
+                    top_chunk = retrieved[0]
+                    loc_name = top_chunk.get("metadata", {}).get("location", "the document")
+                    answer = (
+                        f"**Relevant evidence retrieved from {loc_name}:**\n\n"
+                        f"{top_chunk.get('content')}\n\n"
+                        f"> *Source: {format_citation(top_chunk, file_title_map)}*"
+                    )
+
                 sources_data = build_sources_expander_data(retrieved, file_title_map)
 
             st.markdown(answer)
@@ -440,4 +571,5 @@ if prompt := st.chat_input("Ask a question about this content..."):
                 "role": "assistant",
                 "content": answer,
                 "sources": sources_data,
+            })
             })
