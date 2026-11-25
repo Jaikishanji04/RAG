@@ -1,0 +1,31 @@
+# Phase 1 — core deps
+streamlit>=1.35.0
+supabase>=2.4.0
+python-dotenv>=1.0.0
+pyyaml>=6.0
+cryptography>=42.0.0
+sqlalchemy>=2.0.0
+psycopg2-binary>=2.9.9
+huggingface-hub>=0.23.0
+
+# Phase 2 — ingestion
+# ffmpeg-python>=0.2.0
+# yt-dlp>=2024.5.1
+# PyMuPDF>=1.24.0
+# python-pptx>=0.6.23
+# pandas>=2.2.0
+# openpyxl>=3.1.2
+# tiktoken>=0.7.0
+
+# Phase 5 — mail
+# google-auth>=2.29.0
+# google-auth-oauthlib>=1.2.0
+# google-api-python-client>=2.130.0
+# msal>=1.28.0
+
+# Phase 6 — calendar
+# (included with google-api-python-client above)
+
+# Dev / test
+pytest>=8.0.0
+ruff>=0.4.0

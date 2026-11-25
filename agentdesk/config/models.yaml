@@ -1,0 +1,31 @@
+models:
+  stt:
+    primary: "openai/whisper-large-v3"
+    fallback: "openai/whisper-large-v3-turbo"
+  llm:
+    primary: "Qwen/Qwen2.5-72B-Instruct"
+    fallback: "meta-llama/Llama-3.3-70B-Instruct"
+  embeddings:
+    model: "BAAI/bge-m3"
+    dimensions: 1024
+  reranker:
+    model: "BAAI/bge-reranker-v2-m3"
+
+inference:
+  timeout_seconds: 60
+  max_retries: 3
+  backoff_factor: 2.0
+
+chunking:
+  chunk_size: 600
+  chunk_overlap: 80
+
+quotas:
+  max_file_size_mb: 200
+  max_storage_mb: 500
+  max_files: 100
+  daily_processing_minutes: 30
+
+storage:
+  keep_original_days: 0        # 0 = delete after processing (default)
+  keep_original_option: true   # let user override per-file

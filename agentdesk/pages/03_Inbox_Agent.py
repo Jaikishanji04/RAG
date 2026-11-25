@@ -1,0 +1,200 @@
+"""03_Inbox_Agent.py — Natural language email assistant for Gmail and Outlook."""
+from __future__ import annotations
+
+import pathlib
+import sys
+
+import streamlit as st
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
+
+from agentdesk.core.config import DEMO_MODE, GOOGLE_OAUTH_CLIENT_ID
+from agentdesk.core.logging import get_logger
+from agentdesk.data.accounts_repo import AccountsRepository
+from agentdesk.mail.base import MailProvider
+from agentdesk.mail.digest import (
+    generate_daily_digest,
+    generate_mail_summary,
+    save_digest_to_library,
+)
+from agentdesk.mail.filter_translator import translate_natural_language_query
+from agentdesk.mail.gmail import (
+    GmailProvider,
+    exchange_code_for_tokens,
+    get_gmail_auth_url,
+)
+from agentdesk.mail.mock_provider import MockMailProvider
+from agentdesk.ui.theme import inject_theme
+
+logger = get_logger(__name__)
+
+st.set_page_config(
+    page_title="Inbox Agent · AgentDesk",
+    page_icon="📬",
+    layout="wide",
+)
+inject_theme()
+
+# ── Auth Check ────────────────────────────────────────────────────────────────
+if not st.session_state.get("user"):
+    st.warning("⚠️ Please log in on the home page first.")
+    st.stop()
+
+user = st.session_state["user"]
+user_id = user.get("id", "demo-user") if isinstance(user, dict) else getattr(user, "id", "demo-user")
+user_jwt = st.session_state.get("access_token")
+
+accounts_repo = AccountsRepository(user_jwt)
+
+# ── Handle OAuth Callback (if returning from Google with ?code=...) ───────────
+query_params = st.query_params
+if "code" in query_params:
+    auth_code = query_params["code"]
+    state = query_params.get("state")
+    with st.spinner("Exchanging authorization code for secure access tokens..."):
+        try:
+            token_data = exchange_code_for_tokens(auth_code, state)
+            if token_data.get("refresh_token"):
+                accounts_repo.save_account(
+                    user_id=user_id,
+                    provider="gmail",
+                    email=token_data.get("email", "connected-account@gmail.com"),
+                    refresh_token=token_data["refresh_token"],
+                    scopes=token_data.get("scopes", []),
+                )
+                st.success(f"🎉 Successfully connected Gmail account: {token_data.get('email')}!")
+            else:
+                st.warning("⚠️ Connected without refresh token. You may need to reconnect if token expires.")
+            # Clear query params
+            st.query_params.clear()
+        except Exception as exc:
+            logger.error("OAuth callback error: %s", exc)
+            st.error(f"OAuth exchange failed: {exc}")
+
+# Header
+st.title("📬 Inbox Agent")
+st.caption("Query, filter, and digest your emails using plain English. Safe-by-default with strict read-only mail access.")
+
+# ── Connected Accounts Bar ───────────────────────────────────────────────────
+accounts = accounts_repo.get_user_accounts(user_id, provider="gmail")
+
+col_acc1, col_acc2 = st.columns([3, 1])
+
+with col_acc1:
+    if accounts:
+        acc = accounts[0]
+        st.markdown(
+            f"""
+            <div style="display:flex; align-items:center; gap:0.5rem; background:#E6FFFA; padding:0.5rem 1rem; border-radius:8px; border:1px solid #38B2AC;">
+                <span style="font-size:1.2rem;">🟢</span>
+                <strong>Connected Gmail:</strong> <code>{acc.get('email')}</code>
+                <span class="agd-chip">Read-Only</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(
+            """
+            <div style="display:flex; align-items:center; gap:0.5rem; background:#FFF5F5; padding:0.5rem 1rem; border-radius:8px; border:1px solid #FEB2B2;">
+                <span style="font-size:1.2rem;">⚪</span>
+                <strong>No Gmail account connected yet.</strong>
+                <span class="agd-muted">Using high-fidelity Demo Inbox.</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+with col_acc2:
+    if accounts:
+        if st.button("Disconnect", key="btn_disconnect_gmail"):
+            accounts_repo.disconnect_account(accounts[0]["id"], user_id)
+            st.rerun()
+    else:
+        if GOOGLE_OAUTH_CLIENT_ID and not GOOGLE_OAUTH_CLIENT_ID.startswith("13518186674-placeholder"):
+            try:
+                auth_url, _ = get_gmail_auth_url()
+                st.link_button("🔗 Connect Gmail", auth_url, type="primary")
+            except Exception as e:
+                st.button("🔗 Connect Gmail", disabled=True, help=f"Google OAuth: {e}")
+        else:
+            st.button("🔗 Connect Gmail (Disabled)", disabled=True, help="Set GOOGLE_OAUTH_CLIENT_ID in .env")
+
+# ── Select Active Provider ────────────────────────────────────────────────────
+provider: MailProvider
+if accounts and not DEMO_MODE:
+    refresh_token = accounts_repo.get_decrypted_refresh_token(accounts[0]["id"], user_id)
+    if refresh_token:
+        provider = GmailProvider(refresh_token=refresh_token, user_id=user_id)
+    else:
+        provider = MockMailProvider()
+else:
+    provider = MockMailProvider()
+
+# ── Natural Language Search Bar ───────────────────────────────────────────────
+st.divider()
+st.subheader("Ask your Inbox")
+
+# Quick prompt chips
+col_p1, col_p2, col_p3, col_p4 = st.columns(4)
+quick_prompt = None
+if col_p1.button("📬 Show unread mails"):
+    quick_prompt = "show unread mails"
+if col_p2.button("📅 New mails today"):
+    quick_prompt = "new mails today"
+if col_p3.button("📎 Mails with attachments"):
+    quick_prompt = "mails with attachments"
+if col_p4.button("📝 Create daily digest"):
+    quick_prompt = "create daily digest"
+
+query_input = st.text_input(
+    "Query in plain English",
+    value=quick_prompt or "",
+    placeholder="e.g. 'Show unread mails from professor', 'Find mails related to deadlines in the last 7 days'",
+)
+
+run_search = st.button("🔍 Search & Analyze", type="primary")
+
+if run_search and query_input:
+    # 1. Translate Natural Language into structured MailFilter
+    mail_filter, translated_syntax = translate_natural_language_query(query_input)
+
+    st.markdown(
+        f"""
+        <div style="background:#F0FDF4; border:1px solid #86EFAC; padding:0.4rem 0.8rem; border-radius:6px; margin:0.5rem 0 1rem 0;">
+            <span style="font-weight:600; color:#166534;">Translated Provider Query:</span> 
+            <code>{translated_syntax}</code>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    with st.spinner("Fetching and sanitizing messages..."):
+        messages = provider.search(mail_filter)
+
+    if not messages:
+        st.info("No matching emails found for this query.")
+    else:
+        # Check if user requested a full digest
+        if "digest" in query_input.lower() or "summary" in query_input.lower():
+            digest_data = generate_daily_digest(messages)
+            st.markdown(digest_data["content"])
+
+            # Save Digest to Library button
+            if st.button("📥 Save this Digest to Library", type="primary"):
+                saved_item = save_digest_to_library(digest_data, user_id, user_jwt)
+                st.success(f"✅ Saved digest to your Library as **{saved_item.get('title')}**!")
+        else:
+            st.caption(f"Found **{len(messages)}** message(s):")
+            for m in messages:
+                badge = "🔴 Unread" if m.is_unread else "⚪ Read"
+                att_badge = "📎 Has attachment" if m.has_attachments else ""
+
+                with st.expander(f"{badge} | **{m.subject}** — From: `{m.sender}` ({m.date[:10]})", expanded=False):
+                    summary_line = generate_mail_summary(m)
+                    st.markdown(f"**⚡ One-Liner Summary:** {summary_line}")
+                    if att_badge:
+                        st.caption(att_badge)
+                    st.divider()
+                    st.caption("Sanitized Email Body (stripped of tracking, quotes & signatures):")
+                    st.markdown(f"```text\n{m.body_text}\n```")

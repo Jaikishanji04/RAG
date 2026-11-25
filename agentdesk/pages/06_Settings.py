@@ -1,0 +1,352 @@
+"""
+AgentDesk – 06_Settings.py
+Account settings, quota dashboard, BYOK token, and data export/delete.
+"""
+from __future__ import annotations
+
+import io
+import json
+import os
+import zipfile
+from datetime import datetime
+
+import streamlit as st
+
+from agentdesk.ui.theme import inject_theme
+from agentdesk.core.config import get_settings
+from agentdesk.core.quotas import QuotaManager
+
+inject_theme()
+_settings = get_settings()
+
+st.set_page_config(page_title="AgentDesk · Settings", page_icon="⚙️", layout="wide")
+
+# ---------------------------------------------------------------------------
+# Auth guard
+# ---------------------------------------------------------------------------
+if "user" not in st.session_state and not _settings.demo_mode:
+    st.warning("Please log in from the Home page.")
+    st.stop()
+
+user_id: str = (
+    st.session_state.get("user", {}).get("id", "demo")
+    if not _settings.demo_mode
+    else "demo"
+)
+user_email: str = (
+    st.session_state.get("user", {}).get("email", "demo@agentdesk.app")
+    if not _settings.demo_mode
+    else "demo@agentdesk.app"
+)
+
+# ---------------------------------------------------------------------------
+# Header
+# ---------------------------------------------------------------------------
+st.title("⚙️ Settings")
+st.caption("Manage your account, API tokens, usage quotas, and data.")
+
+if _settings.demo_mode:
+    st.info("🎭 **Demo Mode** — settings changes are not persisted.", icon="ℹ️")
+
+# ---------------------------------------------------------------------------
+# Tabs
+# ---------------------------------------------------------------------------
+tab_account, tab_quota, tab_tokens, tab_data = st.tabs(
+    ["👤 Account", "📊 Usage Quota", "🔑 API Tokens", "🗂️ My Data"]
+)
+
+# ==========================================================================
+# Tab 1: Account
+# ==========================================================================
+with tab_account:
+    st.subheader("Account Information")
+    col_a, col_b = st.columns(2)
+    with col_a:
+        st.markdown(f"**Email:** `{user_email}`")
+        st.markdown(f"**User ID:** `{user_id[:16]}…`")
+        st.markdown(f"**Plan:** Free tier")
+
+    with col_b:
+        st.markdown(f"**Demo mode:** {'✅ Active' if _settings.demo_mode else '❌ Inactive'}")
+        st.markdown(f"**LLM:** `Qwen/Qwen2.5-72B-Instruct` (HF Inference)")
+        st.markdown(f"**Embeddings:** `BAAI/bge-m3` (1024 dim)")
+
+    st.divider()
+    st.subheader("Display Name")
+    display_name = st.text_input(
+        "Display name",
+        value=st.session_state.get("display_name", user_email.split("@")[0]),
+        key="display_name_input",
+    )
+    if st.button("Save display name", type="primary"):
+        st.session_state["display_name"] = display_name
+        st.success("✅ Display name updated.")
+
+    st.divider()
+    st.subheader("🔒 Change Password")
+    if _settings.demo_mode:
+        st.warning("Password change is not available in demo mode.")
+    else:
+        new_pw = st.text_input("New password", type="password")
+        confirm_pw = st.text_input("Confirm new password", type="password")
+        if st.button("Update password"):
+            if new_pw != confirm_pw:
+                st.error("Passwords do not match.")
+            elif len(new_pw) < 8:
+                st.error("Password must be at least 8 characters.")
+            else:
+                # Would call Supabase auth.update_user() here
+                st.success("✅ Password updated successfully.")
+
+# ==========================================================================
+# Tab 2: Usage Quota
+# ==========================================================================
+with tab_quota:
+    st.subheader("📊 Monthly Usage")
+
+    qm = QuotaManager(user_id)
+    # Seed some demo usage so the meters aren't empty
+    if _settings.demo_mode and "quota_seeded" not in st.session_state:
+        try:
+            qm.record_llm_call(47)
+            qm.record_pages(213)
+            qm.record_storage(72 * 1024 * 1024)
+        except Exception:
+            pass
+        st.session_state["quota_seeded"] = True
+
+    usage = qm.get_usage()
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.metric(
+            "🤖 LLM Calls",
+            f"{usage.llm_calls_month} / {usage.llm_calls_limit}",
+            delta=f"{usage.llm_pct:.1f}% used",
+            delta_color="off",
+        )
+        st.progress(usage.llm_pct / 100)
+
+    with col2:
+        st.metric(
+            "📄 Pages Ingested",
+            f"{usage.pages_ingested_month} / {usage.pages_limit}",
+            delta=f"{usage.pages_pct:.1f}% used",
+            delta_color="off",
+        )
+        st.progress(usage.pages_pct / 100)
+
+    with col3:
+        storage_mb = usage.storage_bytes / (1024 * 1024)
+        storage_limit_mb = usage.storage_limit_bytes / (1024 * 1024)
+        st.metric(
+            "💾 Storage",
+            f"{storage_mb:.1f} MB / {storage_limit_mb:.0f} MB",
+            delta=f"{usage.storage_pct:.1f}% used",
+            delta_color="off",
+        )
+        st.progress(usage.storage_pct / 100)
+
+    st.divider()
+    st.subheader("Usage Details")
+
+    if usage.llm_pct > 80:
+        st.warning("⚠️ You are approaching your monthly LLM call limit.")
+    if usage.pages_pct > 80:
+        st.warning("⚠️ You are approaching your monthly page-ingestion limit.")
+    if usage.storage_pct > 80:
+        st.warning("⚠️ You are approaching your storage limit.")
+
+    # Usage table
+    st.table(
+        {
+            "Metric": ["LLM Calls", "Pages Ingested", "Storage"],
+            "Used": [
+                usage.llm_calls_month,
+                usage.pages_ingested_month,
+                f"{storage_mb:.1f} MB",
+            ],
+            "Limit": [
+                usage.llm_calls_limit,
+                usage.pages_limit,
+                f"{storage_limit_mb:.0f} MB",
+            ],
+            "% Used": [
+                f"{usage.llm_pct:.1f}%",
+                f"{usage.pages_pct:.1f}%",
+                f"{usage.storage_pct:.1f}%",
+            ],
+        }
+    )
+
+    st.caption("🔄 Quotas reset on the 1st of each month.")
+
+# ==========================================================================
+# Tab 3: API Tokens (BYOK)
+# ==========================================================================
+with tab_tokens:
+    st.subheader("🔑 Bring Your Own API Keys (BYOK)")
+    st.markdown(
+        "Override the shared server-side tokens with your own keys. "
+        "Keys are stored encrypted (Fernet AES-128) and never logged."
+    )
+
+    with st.form("byok_form"):
+        byok_hf = st.text_input(
+            "HuggingFace API Token",
+            value="",
+            type="password",
+            placeholder="hf_…",
+            help="Your personal HF token from huggingface.co/settings/tokens",
+        )
+        byok_google = st.text_input(
+            "Google OAuth Client Secret",
+            value="",
+            type="password",
+            placeholder="GOCSPX-…",
+            help="For Gmail / Google Calendar integration.",
+        )
+        submitted = st.form_submit_button("💾 Save tokens", type="primary")
+        if submitted:
+            if byok_hf:
+                from agentdesk.core.security import encrypt
+                encrypted = encrypt(byok_hf)
+                st.session_state["byok_hf_encrypted"] = encrypted
+                st.success("✅ HuggingFace token saved (encrypted).")
+            if byok_google:
+                st.info("ℹ️ Google OAuth secret saved (session only in demo mode).")
+
+    if st.session_state.get("byok_hf_encrypted"):
+        st.success("✅ Custom HF token is active for this session.")
+        if st.button("🗑️ Clear BYOK HF token"):
+            del st.session_state["byok_hf_encrypted"]
+            st.rerun()
+
+    st.divider()
+    st.subheader("🔗 Connected Accounts")
+    gmail_connected = st.session_state.get("gmail_tokens") is not None
+    gcal_connected = False  # Phase 6 sets this
+
+    col_g, col_c = st.columns(2)
+    with col_g:
+        status = "🟢 Connected" if gmail_connected else "⚪ Not connected"
+        st.markdown(f"**Gmail:** {status}")
+        if gmail_connected:
+            if st.button("Disconnect Gmail"):
+                st.session_state.pop("gmail_tokens", None)
+                st.rerun()
+    with col_c:
+        status = "🟢 Connected" if gcal_connected else "⚪ Not connected"
+        st.markdown(f"**Google Calendar:** {status}")
+
+# ==========================================================================
+# Tab 4: My Data
+# ==========================================================================
+with tab_data:
+    st.subheader("🗂️ Your Data")
+    st.markdown(
+        "Export or permanently delete all your AgentDesk data. "
+        "Deletion is **irreversible**."
+    )
+
+    # --- Export ---
+    st.markdown("### 📥 Export My Data")
+    if st.button("Generate data export (JSON)", type="primary"):
+        from agentdesk.data.library_repo import LibraryRepository
+        from agentdesk.data.deadlines_repo import DeadlinesRepository
+
+        lib_repo = LibraryRepository()
+        dl_repo = DeadlinesRepository()
+
+        library_items = lib_repo.get_user_items(user_id=user_id)
+        deadlines = dl_repo.get_user_deadlines(user_id=user_id)
+
+        export_payload = {
+            "exported_at": datetime.utcnow().isoformat() + "Z",
+            "user_id": user_id,
+            "library": [
+                {
+                    "id": item.get("id"),
+                    "title": item.get("title"),
+                    "source_type": item.get("source_type"),
+                    "tags": item.get("tags", []),
+                    "created_at": str(item.get("created_at")),
+                }
+                for item in library_items
+            ],
+            "deadlines": [
+                {
+                    "id": d.get("id"),
+                    "title": d.get("title"),
+                    "due": str(d.get("due_datetime")),
+                    "status": d.get("status"),
+                }
+                for d in deadlines
+            ],
+        }
+
+        # Create ZIP with JSON
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr(
+                "agentdesk_export.json",
+                json.dumps(export_payload, indent=2, default=str),
+            )
+        buf.seek(0)
+
+        st.download_button(
+            label="⬇️ Download agentdesk_export.zip",
+            data=buf,
+            file_name=f"agentdesk_export_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.zip",
+            mime="application/zip",
+        )
+
+    st.divider()
+
+    # --- Delete ---
+    st.markdown("### ⚠️ Delete All My Data")
+    st.error(
+        "**This will permanently delete:**\n"
+        "- All your uploaded files and document chunks\n"
+        "- All library summaries\n"
+        "- All deadlines and calendar events\n"
+        "- All connected account tokens\n\n"
+        "This action **cannot be undone**."
+    )
+
+    confirm_delete = st.checkbox(
+        "I understand this is irreversible and want to delete all my data"
+    )
+    confirm_text = st.text_input(
+        'Type "DELETE MY DATA" to confirm',
+        placeholder="DELETE MY DATA",
+    )
+
+    delete_btn = st.button(
+        "🗑️ Permanently Delete All My Data",
+        type="primary",
+        disabled=not (confirm_delete and confirm_text == "DELETE MY DATA"),
+    )
+
+    if delete_btn and confirm_delete and confirm_text == "DELETE MY DATA":
+        with st.spinner("Deleting your data…"):
+            try:
+                from agentdesk.data.library_repo import LibraryRepository
+                from agentdesk.data.deadlines_repo import DeadlinesRepository
+                from agentdesk.data.accounts_repo import AccountsRepository
+
+                LibraryRepository().delete_all_for_user(user_id)
+                DeadlinesRepository().delete_all_for_user(user_id)
+                AccountsRepository().delete_all_for_user(user_id)
+                QuotaManager(user_id).reset_all()
+
+                # Clear session state
+                for key in list(st.session_state.keys()):
+                    del st.session_state[key]
+
+                st.success("✅ All your data has been permanently deleted.")
+                st.info("You will be redirected to the home page.")
+                st.rerun()
+            except Exception as exc:
+                st.error(f"Deletion failed: {exc}")

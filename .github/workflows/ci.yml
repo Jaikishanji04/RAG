@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint with ruff
+        run: ruff check agentdesk/
+
+      - name: Run tests
+        env:
+          DEMO_MODE: "true"
+          SUPABASE_URL: "https://placeholder.supabase.co"
+          SUPABASE_ANON_KEY: "sb_publishable_placeholder"
+          SUPABASE_SERVICE_ROLE_KEY: "sb_secret_placeholder"
+          SUPABASE_DB_URL: "postgresql://postgres:placeholder@db.placeholder.supabase.co:5432/postgres"
+          SUPABASE_BUCKET: "user-files"
+          HF_API_TOKEN: "hf_placeholder"
+          FERNET_KEY: "IxJc9WMVcClN5OtEX0IB-EPM-8hBRwOO6pWbauWlqew="
+          APP_SECRET_KEY: "6cfb95a297d41ba448b296e938b149152d04e5132a4e12b39e5d68767a95376a"
+        run: pytest agentdesk/tests/ -v
