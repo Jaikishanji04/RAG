@@ -53,6 +53,10 @@ AZURE_TENANT_ID: str = _get("AZURE_TENANT_ID", "common")
 FERNET_KEY: str = _get("FERNET_KEY")
 APP_SECRET_KEY: str = _get("APP_SECRET_KEY")
 
+# ── Free Cloud LLM Providers (Groq / Gemini) ──────────────────────────────────
+GROQ_API_KEY: str = _get("GROQ_API_KEY")
+GEMINI_API_KEY: str = _get("GEMINI_API_KEY")
+
 # ── Storage backend ───────────────────────────────────────────────────────────
 FILESTORE_BACKEND: str = _get("FILESTORE_BACKEND", "supabase")
 S3_ENDPOINT: str = _get("S3_ENDPOINT")
@@ -144,6 +148,14 @@ class Settings:
     @property
     def google_redirect_uri(self) -> str:
         return os.getenv("GOOGLE_REDIRECT_URI", "http://localhost:8501/Inbox_Agent").strip()
+
+    @property
+    def groq_api_key(self) -> str:
+        return os.getenv("GROQ_API_KEY", "").strip()
+
+    @property
+    def gemini_api_key(self) -> str:
+        return os.getenv("GEMINI_API_KEY", "").strip()
 
 
 _global_settings = Settings()

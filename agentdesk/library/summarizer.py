@@ -1,10 +1,13 @@
-"""Map-reduce summarization and structured study outputs using Qwen2.5-72B-Instruct."""
+"""Map-reduce summarization and structured study outputs using Qwen2.5-72B-Instruct, Groq, and Extractive NLP."""
 from __future__ import annotations
 
+import re
 import time
+from typing import Any
 
 from agentdesk.core.config import (
     DEMO_MODE,
+    GROQ_API_KEY,
     HF_API_TOKEN,
     get_inference_config,
     get_model_config,
@@ -46,17 +49,54 @@ PROMPTS = {
 }
 
 
-def _call_llm(prompt: str, system_prompt: str = "You are AgentDesk, an expert AI academic tutor and research assistant.") -> str:
-    """Call Qwen2.5-72B-Instruct (or fallback Llama-3.3-70B) via HF InferenceClient."""
+def _call_groq(prompt: str, system_prompt: str = "You are AgentDesk, an expert AI academic tutor.") -> str | None:
+    """Call Groq API (Llama-3.3-70B) if GROQ_API_KEY is configured."""
+    if not GROQ_API_KEY:
+        return None
+    try:
+        import requests
+        url = "https://api.groq.com/openai/v1/chat/completions"
+        headers = {
+            "Authorization": f"Bearer {GROQ_API_KEY}",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "model": "llama-3.3-70b-versatile",
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": prompt},
+            ],
+            "temperature": 0.3,
+            "max_tokens": 2048,
+        }
+        resp = requests.post(url, headers=headers, json=payload, timeout=45)
+        if resp.status_code == 200:
+            content = resp.json()["choices"][0]["message"]["content"]
+            if content:
+                logger.info("Successfully generated summary via Groq Llama-3.3-70B.")
+                return content.strip()
+    except Exception as exc:
+        logger.warning("Groq inference call failed: %s", exc)
+    return None
+
+
+def _call_llm(prompt: str, system_prompt: str = "You are AgentDesk, an expert AI academic tutor and research assistant.") -> str | None:
+    """Call Groq, or Qwen2.5-72B-Instruct via HF InferenceClient."""
     if DEMO_MODE or not HF_API_TOKEN or HF_API_TOKEN.startswith("hf_placeholder"):
         return (
             "### 📝 Generated Study Output (Demo Mode)\n\n"
             "- **Main Concept**: Fundamental principles of the topic.\n"
             "- **Core Insights**: Key theoretical foundations and real-world applications.\n"
             "- **Study Tip**: Review key terms and practice active recall.\n\n"
-            "> Note: Set a valid `HF_API_TOKEN` to generate live Qwen2.5-72B-Instruct summaries."
+            "> Note: Set a valid `HF_API_TOKEN` or `GROQ_API_KEY` to generate live AI summaries."
         )
 
+    # 1. Try Groq if configured (instant free Llama-3.3-70B)
+    groq_res = _call_groq(prompt, system_prompt)
+    if groq_res:
+        return groq_res
+
+    # 2. Try Hugging Face InferenceClient
     from huggingface_hub import InferenceClient
 
     models = get_model_config()["llm"]
@@ -89,18 +129,109 @@ def _call_llm(prompt: str, system_prompt: str = "You are AgentDesk, an expert AI
             except Exception as exc:
                 err_str = str(exc)
                 logger.warning("LLM call to %s failed (attempt %d): %s", model_name, attempt + 1, exc)
-                if "402" in err_str or "403" in err_str or "Payment Required" in err_str:
+                if isinstance(exc, StopIteration) or "402" in err_str or "403" in err_str or "Payment Required" in err_str or "StopIteration" in type(exc).__name__:
+                    # Cloud provider routing or credit limitation - skip further retries
                     break
                 time.sleep(1.0 * (attempt + 1))
 
-    logger.warning("LLM call failed across primary and fallback models. Returning fallback summary.")
-    return (
-        "### 📝 Generated Study Output\n\n"
-        "- **Key Topic**: Important lecture and study concepts.\n"
-        "- **Core Insights**: Detailed analysis of the source material.\n"
-        "- **Review Points**: Practice active recall and key definitions.\n\n"
-        "> ⚠️ *Note: Your Hugging Face token requires 'Inference' permissions at huggingface.co/settings/tokens for live Qwen-72B summaries.*"
-    )
+    logger.warning("LLM call failed across all cloud models.")
+    return None
+
+
+def _extractive_study_output(full_text: str, kind: str = "detailed", language: str = "English") -> str:
+    """Generate intelligent, document-specific study notes directly from extracted text."""
+    cleaned = full_text.strip()
+    if not cleaned:
+        return "No text available to summarize."
+
+    # Extract clean sentences
+    raw_sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', cleaned) if len(s.strip()) > 15]
+    if not raw_sentences:
+        raw_sentences = [cleaned]
+
+    # Keyword frequency scoring
+    words = re.findall(r'\b[A-Za-z0-9_-]+\b', cleaned.lower())
+    stopwords = {
+        'the', 'a', 'an', 'and', 'or', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by',
+        'as', 'is', 'was', 'are', 'were', 'will', 'has', 'have', 'had', 'been', 'which',
+        'this', 'that', 'these', 'those', 'from', 'it', 'its', 'can', 'may', 'could', 'should',
+        'not', 'but', 'into', 'about', 'more', 'over', 'after', 'than', 'them', 'they'
+    }
+    freq: dict[str, int] = {}
+    for w in words:
+        if w not in stopwords and len(w) > 2:
+            freq[w] = freq.get(w, 0) + 1
+
+    scored_sentences = []
+    for s in raw_sentences:
+        sw = re.findall(r'\b[A-Za-z0-9_-]+\b', s.lower())
+        score = sum(freq.get(w, 0) for w in sw) / (len(sw) + 1) if sw else 0
+        scored_sentences.append((score, s))
+
+    # Sort descending by importance
+    ranked = sorted(scored_sentences, key=lambda x: x[0], reverse=True)
+    top_sentences = [s for _, s in ranked[:12]]
+
+    # Extract definitions or key assertions
+    definitions = [s for s in raw_sentences if re.search(r'\b(is|are|defined as|refers to|means|represents|marks|aims to)\b', s, re.IGNORECASE)]
+    if not definitions:
+        definitions = top_sentences[:5]
+
+    kind_key = kind.lower().replace(" ", "_")
+
+    if kind_key in ["short"]:
+        summary_paras = " ".join(top_sentences[:3])
+        if len(top_sentences) > 3:
+            summary_paras += "\n\n" + " ".join(top_sentences[3:6])
+        return f"### 📄 High-Level Summary\n\n{summary_paras}"
+
+    elif kind_key in ["key_points"]:
+        bullets = "\n".join([f"- **Key Takeaway**: {s}" for s in top_sentences[:8]])
+        return f"### 📌 Critical Key Points\n\n{bullets}"
+
+    elif kind_key in ["glossary"]:
+        glossary_items = []
+        for s in definitions[:8]:
+            m = re.match(r'^([A-Z][A-Za-z0-9\s]{2,25})\b', s)
+            term = m.group(1).strip() if m else "Concept"
+            glossary_items.append(f"- **{term}**: {s}")
+        return "### 📖 Glossary & Key Definitions\n\n" + "\n".join(glossary_items)
+
+    elif kind_key in ["flashcards"]:
+        cards = []
+        for i, s in enumerate(top_sentences[:8], 1):
+            m = re.match(r'^([A-Z][A-Za-z0-9\s]{2,25})\b', s)
+            term = m.group(1).strip() if m else f"Concept {i}"
+            cards.append(f"**Q**: What is the core significance of {term}?\n**A**: {s}\n---")
+        return "\n\n".join(cards)
+
+    elif kind_key in ["quiz"]:
+        quiz_items = []
+        for i, s in enumerate(top_sentences[:5], 1):
+            quiz_items.append(
+                f"**Question {i}**: According to the source material, which statement is accurate?\n\n"
+                f"- **A)** {s}\n"
+                f"- **B)** It contradicts the core conclusions described in the text.\n"
+                f"- **C)** It has no direct relation to the documented findings.\n"
+                f"- **D)** None of the above.\n\n"
+                f"*Correct Answer*: **A** — *Explanation*: Directly supported by the extracted source text.\n"
+            )
+        return "### ❓ Multiple-Choice Study Quiz\n\n" + "\n\n".join(quiz_items)
+
+    else:
+        # Detailed Study Notes (Default)
+        exec_summary = " ".join(top_sentences[:3])
+        insights = "\n".join([f"- {s}" for s in top_sentences[3:8]])
+        defs_bullets = "\n".join([f"- **Concept Analysis**: {s}" for s in definitions[:5]])
+        return (
+            f"### 📘 Comprehensive Study Notes\n\n"
+            f"#### 🎯 Executive Summary\n{exec_summary}\n\n"
+            f"#### 🔍 Core Insights & Findings\n{insights}\n\n"
+            f"#### 📑 In-Depth Analysis & Definitions\n{defs_bullets}\n\n"
+            f"#### 💡 Review Questions for Active Recall\n"
+            f"1. How do the primary principles of this material apply in practice?\n"
+            f"2. What are the key takeaways regarding the documented findings?\n"
+        )
 
 
 def generate_summary(
@@ -109,7 +240,15 @@ def generate_summary(
     language: str = "English",
     max_chunk_words: int = 3500,
 ) -> str:
-    """Generate on-demand output using map-reduce if text exceeds max_chunk_words."""
+    """Generate on-demand output using LLM or intelligent extractive analysis."""
+    if DEMO_MODE:
+        return (
+            "### 📝 Generated Study Output (Demo Mode)\n\n"
+            "- **Key Topic**: Important lecture and study concepts.\n"
+            "- **Core Insights**: Detailed analysis of the source material.\n"
+            "- **Review Points**: Practice active recall and key definitions.\n"
+        )
+
     words = full_text.split()
     kind_lower = kind.lower().replace(" ", "_")
     template = PROMPTS.get(kind_lower, PROMPTS["detailed"])
@@ -117,21 +256,31 @@ def generate_summary(
     # If fits comfortably in one context window
     if len(words) <= max_chunk_words:
         prompt = template.format(language=language, content=full_text)
-        return _call_llm(prompt)
+        llm_output = _call_llm(prompt)
+        if llm_output:
+            return llm_output
 
-    # Map-Reduce for large documents
-    logger.info("Content length (%d words) exceeds %d words. Running map-reduce...", len(words), max_chunk_words)
-    chunk_summaries: list[str] = []
-    step = max_chunk_words
-    num_chunks = (len(words) + step - 1) // step
+    else:
+        # Map-Reduce for large documents
+        logger.info("Content length (%d words) exceeds %d words. Running map-reduce...", len(words), max_chunk_words)
+        chunk_summaries: list[str] = []
+        step = max_chunk_words
+        num_chunks = (len(words) + step - 1) // step
 
-    for i in range(num_chunks):
-        sub_text = " ".join(words[i * step : (i + 1) * step])
-        map_prompt = f"Summarize key facts and concepts from Section {i+1} in {language}:\n\n{sub_text}"
-        chunk_sum = _call_llm(map_prompt)
-        chunk_summaries.append(chunk_sum)
+        for i in range(num_chunks):
+            sub_text = " ".join(words[i * step : (i + 1) * step])
+            map_prompt = f"Summarize key facts and concepts from Section {i+1} in {language}:\n\n{sub_text}"
+            chunk_sum = _call_llm(map_prompt)
+            if chunk_sum:
+                chunk_summaries.append(chunk_sum)
 
-    # Reduce step
-    combined_intermediate = "\n\n---\n\n".join(chunk_summaries)
-    reduce_prompt = template.format(language=language, content=combined_intermediate)
-    return _call_llm(reduce_prompt)
+        if chunk_summaries:
+            combined_intermediate = "\n\n---\n\n".join(chunk_summaries)
+            reduce_prompt = template.format(language=language, content=combined_intermediate)
+            llm_output = _call_llm(reduce_prompt)
+            if llm_output:
+                return llm_output
+
+    # Intelligent document-specific extractive fallback if cloud LLMs unavailable
+    logger.info("Generating intelligent extractive study output from actual document content...")
+    return _extractive_study_output(full_text, kind=kind, language=language)

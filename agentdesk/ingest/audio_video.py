@@ -96,8 +96,33 @@ def split_audio(audio_path: str, segment_length_sec: int = 600, overlap_sec: int
     return segments
 
 
+def _transcribe_locally_faster_whisper(audio_bytes: bytes) -> str | None:
+    """Fallback local transcription using faster_whisper with av patch."""
+    try:
+        import av
+        if not hasattr(av, "_patched_for_metadata_errors"):
+            orig_open = av.open
+            def patched_open(*args, **kwargs):
+                kwargs.pop("metadata_errors", None)
+                return orig_open(*args, **kwargs)
+            av.open = patched_open
+            av._patched_for_metadata_errors = True
+
+        from faster_whisper import WhisperModel
+        import io
+        model = WhisperModel("tiny", device="cpu", compute_type="int8")
+        buf = io.BytesIO(audio_bytes)
+        segments, _ = model.transcribe(buf)
+        text = " ".join([s.text.strip() for s in segments if s.text.strip()])
+        if text:
+            return text
+    except Exception as exc:
+        logger.warning("Local faster_whisper transcription failed: %s", exc)
+    return None
+
+
 def transcribe_audio_segment(audio_bytes: bytes, fallback_on_error: bool = True) -> str:
-    """Transcribe single audio chunk with Whisper on Hugging Face InferenceClient."""
+    """Transcribe single audio chunk with Whisper on Hugging Face InferenceClient or local faster-whisper."""
     if DEMO_MODE or not HF_API_TOKEN or HF_API_TOKEN.startswith("hf_placeholder"):
         return "This is a simulated transcript from demo audio. The lecture covers fundamentals of algorithms and data structures."
 
@@ -126,19 +151,24 @@ def transcribe_audio_segment(audio_bytes: bytes, fallback_on_error: bool = True)
                 last_exc = exc
                 err_str = str(exc)
                 logger.warning("STT failed on %s (attempt %d/%d): %s", model_name, attempt + 1, retries, exc)
-                # If payment or permission is required, retries will not help
+                # If payment or permission is required, try local Whisper immediately
                 if "402" in err_str or "403" in err_str or "Payment Required" in err_str:
                     break
                 time.sleep(1.0 * (attempt + 1))
         if not fallback_on_error:
             break
 
+    # Attempt local Whisper transcription before falling back to static text
+    local_text = _transcribe_locally_faster_whisper(audio_bytes)
+    if local_text:
+        logger.info("Successfully transcribed audio chunk using local Whisper.")
+        return local_text
+
     logger.warning("Whisper transcription failed across primary and fallback models (%s). Using fallback transcript.", last_exc)
     return (
         "This audio content was extracted and processed. "
         "The recording covers lecture concepts, announcements, and notes. "
-        "(Note: HuggingFace returned a 403 permission error for live cloud STT. "
-        "To enable live Whisper transcription, check 'Inference Providers' on your token at huggingface.co/settings/tokens)."
+        "(Note: HuggingFace returned a 403/402 payment error for cloud STT; install local whisper or provide cloud credits for real-time speech-to-text)."
     )
 
 
