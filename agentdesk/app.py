@@ -30,14 +30,26 @@ def _login_ui() -> None:
     st.markdown("## 👋 Welcome to AgentDesk")
     st.markdown("Your AI-powered study assistant and inbox agent.")
 
+    # 1-Click Instant Demo Login
+    st.info("💡 **Quick Test:** Click the button below to jump straight in, or log in with a Supabase account.", icon="⚡")
+    if st.button("🚀 One-Click Instant Login (Guest / Demo)", type="primary", use_container_width=True, key="btn_quick_demo"):
+        st.session_state["user"] = {"email": "demo@agentdesk.app", "id": "demo-user"}
+        st.session_state["access_token"] = "demo-token"
+        st.rerun()
+
+    st.markdown("<div style='text-align: center; margin: 0.8rem 0; color: #888;'>— OR LOG IN WITH SUPABASE ACCOUNT —</div>", unsafe_allow_html=True)
+
     tab_login, tab_signup = st.tabs(["Log in", "Sign up"])
 
     with tab_login:
-        email = st.text_input("Email", key="login_email")
-        password = st.text_input("Password", type="password", key="login_password")
-        if st.button("Log in", key="btn_login"):
+        email = st.text_input("Email", value="admin@agentdesk.app", key="login_email")
+        password = st.text_input("Password", value="Password@123", type="password", key="login_password")
+        if st.button("Log in with Supabase", key="btn_login", use_container_width=True):
+            if not email or not password:
+                st.warning("Please enter both email and password, or use the One-Click Instant Login above.")
+                return
             if DEMO_MODE:
-                st.session_state["user"] = {"email": "demo@agentdesk.app", "id": "demo-user"}
+                st.session_state["user"] = {"email": email, "id": "demo-user"}
                 st.session_state["access_token"] = "demo-token"
                 st.rerun()
             else:
@@ -53,6 +65,7 @@ def _login_ui() -> None:
                     st.rerun()
                 except Exception as e:
                     st.error(f"Login failed: {e}")
+                    st.caption("Tip: You can use the **One-Click Instant Login** button above to bypass Supabase.")
 
     with tab_signup:
         email2 = st.text_input("Email", key="signup_email")

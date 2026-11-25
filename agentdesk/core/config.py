@@ -42,7 +42,7 @@ HF_API_TOKEN: str = _get("HF_API_TOKEN")
 # ── Google OAuth ──────────────────────────────────────────────────────────────
 GOOGLE_OAUTH_CLIENT_ID: str = _get("GOOGLE_OAUTH_CLIENT_ID")
 GOOGLE_OAUTH_CLIENT_SECRET: str = _get("GOOGLE_OAUTH_CLIENT_SECRET")
-GOOGLE_REDIRECT_URI: str = _get("GOOGLE_REDIRECT_URI", "http://localhost:8501/oauth/callback/google")
+GOOGLE_REDIRECT_URI: str = _get("GOOGLE_REDIRECT_URI", "http://localhost:8501/Inbox_Agent")
 
 # ── Azure / Outlook ───────────────────────────────────────────────────────────
 AZURE_CLIENT_ID: str = _get("AZURE_CLIENT_ID")
@@ -143,7 +143,7 @@ class Settings:
 
     @property
     def google_redirect_uri(self) -> str:
-        return os.getenv("GOOGLE_REDIRECT_URI", "http://localhost:8501/oauth/callback/google").strip()
+        return os.getenv("GOOGLE_REDIRECT_URI", "http://localhost:8501/Inbox_Agent").strip()
 
 
 _global_settings = Settings()
