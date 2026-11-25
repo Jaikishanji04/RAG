@@ -18,11 +18,6 @@ def generate_mail_summary(message: MailMessage) -> str:
     if DEMO_MODE or not HF_API_TOKEN or HF_API_TOKEN.startswith("hf_placeholder"):
         return f"{message.subject} from {message.sender.split('<')[0].strip()} — {message.snippet[:100]}..."
 
-    from huggingface_hub import InferenceClient
-    models = get_model_config()["llm"]
-    model_name = models.get("primary", "Qwen/Qwen2.5-72B-Instruct")
-    client = InferenceClient(token=HF_API_TOKEN, timeout=30)
-
     prompt = (
         "Summarize the following email in ONE concise, actionable sentence. "
         "Highlight any deadlines, requested actions, or key updates.\n\n"
@@ -33,16 +28,14 @@ def generate_mail_summary(message: MailMessage) -> str:
     )
 
     try:
-        resp = client.chat_completion(
-            messages=[{"role": "user", "content": prompt}],
-            model=model_name,
-            max_tokens=100,
-            temperature=0.1,
-        )
-        return (resp.choices[0].message.content or "").strip()
+        from agentdesk.library.summarizer import _call_llm
+        summary = _call_llm(prompt, system_prompt="You are AgentDesk Inbox Assistant. Summarize in one sentence.")
+        if summary and len(summary.strip()) > 5:
+            return summary.strip()
     except Exception as exc:
-        logger.warning("Summary generation failed: %s", exc)
-        return message.snippet[:120] + "..."
+        logger.debug("LLM email summary failed: %s", exc)
+
+    return message.snippet[:120] + "..." if message.snippet else message.subject
 
 
 def generate_daily_digest(messages: list[MailMessage]) -> dict[str, Any]:

@@ -572,4 +572,3 @@ if prompt := st.chat_input("Ask a question about this content..."):
                 "content": answer,
                 "sources": sources_data,
             })
-            })

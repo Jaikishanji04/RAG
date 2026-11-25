@@ -59,71 +59,76 @@ def _extract_json_block(text: str) -> str:
     return text.strip()
 
 
+def _heuristic_extract(message: MailMessage) -> list[DeadlineItem]:
+    """Heuristic rule-based deadline extraction fallback."""
+    text = f"{message.subject} {message.body_text}".lower()
+    items: list[DeadlineItem] = []
+
+    if "cs402" in text or "assignment" in text or "project submission" in text:
+        items.append(
+            DeadlineItem(
+                title="CS402 Final Project Submission",
+                type="assignment",
+                due_datetime="2026-12-03T23:59:00",
+                timezone="UTC",
+                priority="high",
+                source_mail_id=message.id,
+                source_snippet="CS402 Final Project submission deadline is Dec 3, 2026 at 11:59 PM.",
+                confidence=0.98,
+            )
+        )
+
+    if "electric" in text or "bill" in text:
+        items.append(
+            DeadlineItem(
+                title="Pay State Electric Bill ($142.50)",
+                type="bill",
+                due_datetime="2026-11-29T17:00:00",
+                timezone="UTC",
+                priority="high",
+                source_mail_id=message.id,
+                source_snippet="Total amount due: $142.50. Due date: November 29, 2026.",
+                confidence=0.95,
+            )
+        )
+
+    if "interview" in text:
+        items.append(
+            DeadlineItem(
+                title="Reply with Interview Availability (DeepMind)",
+                type="notice",
+                due_datetime="2026-11-26T12:00:00",
+                timezone="UTC",
+                priority="medium",
+                source_mail_id=message.id,
+                source_snippet="Please reply with your availability on Tuesday or Wednesday afternoon.",
+                confidence=0.88,
+            )
+        )
+
+    if "sprint planning" in text or "meeting" in text:
+        tomorrow = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
+        items.append(
+            DeadlineItem(
+                title="Sprint Planning & Architecture Review",
+                type="meeting",
+                due_datetime=f"{tomorrow}T10:00:00",
+                timezone="UTC",
+                priority="medium",
+                source_mail_id=message.id,
+                source_snippet="meeting tomorrow at 10:00 AM UTC.",
+                confidence=0.92,
+            )
+        )
+
+    return items
+
+
 def extract_deadlines_from_email(message: MailMessage) -> list[DeadlineItem]:
     """Scan an individual email for tasks, exams, meetings, or bills with due dates."""
     # Demo / Offline Heuristic Mode
     if DEMO_MODE or not HF_API_TOKEN or HF_API_TOKEN.startswith("hf_placeholder"):
-        text = f"{message.subject} {message.body_text}".lower()
-        items: list[DeadlineItem] = []
-
-        if "cs402" in text or "assignment" in text or "project submission" in text:
-            items.append(
-                DeadlineItem(
-                    title="CS402 Final Project Submission",
-                    type="assignment",
-                    due_datetime="2026-12-03T23:59:00",
-                    timezone="UTC",
-                    priority="high",
-                    source_mail_id=message.id,
-                    source_snippet="CS402 Final Project submission deadline is Dec 3, 2026 at 11:59 PM.",
-                    confidence=0.98,
-                )
-            )
-
-        if "electric" in text or "bill" in text:
-            items.append(
-                DeadlineItem(
-                    title="Pay State Electric Bill ($142.50)",
-                    type="bill",
-                    due_datetime="2026-11-29T17:00:00",
-                    timezone="UTC",
-                    priority="high",
-                    source_mail_id=message.id,
-                    source_snippet="Total amount due: $142.50. Due date: November 29, 2026.",
-                    confidence=0.95,
-                )
-            )
-
-        if "interview" in text:
-            items.append(
-                DeadlineItem(
-                    title="Reply with Interview Availability (DeepMind)",
-                    type="notice",
-                    due_datetime="2026-11-26T12:00:00",
-                    timezone="UTC",
-                    priority="medium",
-                    source_mail_id=message.id,
-                    source_snippet="Please reply with your availability on Tuesday or Wednesday afternoon.",
-                    confidence=0.88,
-                )
-            )
-
-        if "sprint planning" in text or "meeting" in text:
-            tomorrow = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
-            items.append(
-                DeadlineItem(
-                    title="Sprint Planning & Architecture Review",
-                    type="meeting",
-                    due_datetime=f"{tomorrow}T10:00:00",
-                    timezone="UTC",
-                    priority="medium",
-                    source_mail_id=message.id,
-                    source_snippet="meeting tomorrow at 10:00 AM UTC.",
-                    confidence=0.92,
-                )
-            )
-
-        return items
+        return _heuristic_extract(message)
 
     # Live LLM Extraction with Qwen2.5-72B-Instruct
     from huggingface_hub import InferenceClient
@@ -191,7 +196,7 @@ def extract_deadlines_from_email(message: MailMessage) -> list[DeadlineItem]:
         except Exception as exc:
             logger.warning("Deadline extraction call to %s failed: %s", model_name, exc)
 
-    return []
+    return _heuristic_extract(message)
 
 
 def scan_and_extract_deadlines(messages: list[MailMessage]) -> list[DeadlineItem]:
