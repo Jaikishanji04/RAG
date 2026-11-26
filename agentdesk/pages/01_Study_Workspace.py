@@ -82,6 +82,8 @@ if "media_format" not in st.session_state:
     st.session_state["media_format"] = None
 if "flashcard_idx" not in st.session_state:
     st.session_state["flashcard_idx"] = 0
+if "milestones" not in st.session_state:
+    st.session_state["milestones"] = []
 
 # Header
 st.title("📚 Study Workspace")
@@ -98,7 +100,7 @@ with col_upload:
     uploaded_file = st.file_uploader(
         "Upload file (PDF, PPTX, MP3, WAV, MP4, CSV, XLSX)",
         type=["pdf", "pptx", "mp3", "wav", "m4a", "mp4", "mkv", "webm", "csv", "xlsx"],
-        help="Max file size 200 MB",
+        help="Max file size 1 GB (1024 MB)",
     )
     youtube_url = st.text_input("Or enter a YouTube video URL", placeholder="https://www.youtube.com/watch?v=...")
 
@@ -133,7 +135,7 @@ if process_btn:
             # 1. Quota Validation
             status_text.text("Validating quotas and file constraints...")
             progress_bar.progress(10)
-            quota_mgr = QuotaManager()
+            quota_mgr = QuotaManager(user_id=user_id, config={"max_file_size_mb": 1024, "max_storage_mb": 4096})
             file_bytes = uploaded_file.getvalue() if uploaded_file else b""
             quota_mgr.validate_upload(len(file_bytes))
 
@@ -210,11 +212,26 @@ if process_btn:
                 st.error("No readable text could be extracted from the file.")
                 st.stop()
 
-            # 3. Chunking
-            status_text.text("Chunking text with token overlap...")
+            # 3. Chunking & 10% Interval Milestone Computation
+            status_text.text("Chunking text & computing 10% interval milestones...")
             progress_bar.progress(55)
             file_id = str(uuid.uuid4())
             chunks = chunk_extracted_documents(extracted_items, source_type, user_id, file_id)
+
+            from agentdesk.ingest.audio_video import compute_ten_percent_milestones
+            if source_type in ["audio", "video"] and extracted_items:
+                tot_dur = (
+                    extracted_items[-1].get("duration_total")
+                    or (extracted_items[-1].get("seconds", 60.0) + 15.0)
+                )
+                computed_ms = compute_ten_percent_milestones(extracted_items, tot_dur)
+            else:
+                pseudo_segs = [
+                    {"seconds": float(idx * 30), "text": (it.get("text") or it.get("content", ""))}
+                    for idx, it in enumerate(extracted_items)
+                ]
+                computed_ms = compute_ten_percent_milestones(pseudo_segs, float(max(1, len(pseudo_segs) * 30)))
+            st.session_state["milestones"] = computed_ms
 
             # 4. Vector Embeddings (BAAI/bge-m3, 1024 dims)
             status_text.text("Generating vector embeddings (BAAI/bge-m3, 1024 dims)...")
@@ -418,10 +435,11 @@ if st.session_state.get("latest_summary") or st.session_state.get("active_chunks
                 st.session_state["latest_summary"] = generate_summary(all_txt, kind=new_view, language=language)
                 st.rerun()
 
-    out_tab1, out_tab2, out_tab3, out_tab4 = st.tabs([
+    out_tab1, out_tab2, out_tab3, out_tab4, out_tab5 = st.tabs([
         "📝 Summary & Notes",
         "🗂️ Flashcards",
         "❓ Quiz",
+        "⏱️ 10% Interval Timeline",
         "📜 Full Text / Transcripts",
     ])
 
@@ -472,6 +490,30 @@ if st.session_state.get("latest_summary") or st.session_state.get("active_chunks
         st.markdown(st.session_state.get("latest_quiz", "No quiz generated."))
 
     with out_tab4:
+        st.subheader("⏱️ 10% Interval Timeline & Spoken Milestones")
+        st.caption("Chronological breakdown across every 10% progression milestone, with exact spoken excerpts:")
+        milestones = st.session_state.get("milestones", [])
+        if milestones:
+            for m in milestones:
+                pct = m.get("percent", "0%")
+                pct_num = m.get("percent_num", 0)
+                ts = m.get("timestamp", "00:00")
+                spoken = m.get("spoken_text", "").strip()
+
+                col_badge, col_prog = st.columns([1, 4])
+                with col_badge:
+                    st.markdown(f"#### 📍 `{ts}` ({pct})")
+                with col_prog:
+                    st.progress(pct_num / 100.0)
+
+                if spoken:
+                    st.markdown(f"**🗣️ Spoken Context at {pct} Milestone:**")
+                    st.info(f"\"{spoken}\"")
+                st.divider()
+        else:
+            st.info("No interval milestones generated. Ingest a video/audio file or select 'Timeline' from the Switch Study View toolbar above.")
+
+    with out_tab5:
         st.caption("Extracted chunks with source anchors:")
         search_kw = st.text_input(
             "🔍 Filter transcript / sections by keyword",
@@ -481,6 +523,12 @@ if st.session_state.get("latest_summary") or st.session_state.get("active_chunks
         chunks_to_show = st.session_state.get("active_chunks", [])
         if search_kw.strip():
             chunks_to_show = [c for c in chunks_to_show if search_kw.lower() in c.get("content", "").lower()]
+            st.caption(f"Showing {len(chunks_to_show)} matching sections:")
+
+        for c in chunks_to_show:
+            loc = c.get("metadata", {}).get("location", f"Chunk {c.get('chunk_index')}")
+            st.markdown(f"**`{loc}`**")
+            st.markdown(f"> {c.get('content')}")
             st.caption(f"Showing {len(chunks_to_show)} matching sections:")
 
         for c in chunks_to_show:

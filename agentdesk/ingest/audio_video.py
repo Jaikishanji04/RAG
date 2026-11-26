@@ -172,12 +172,106 @@ def transcribe_audio_segment(audio_bytes: bytes, fallback_on_error: bool = True)
     )
 
 
+def transcribe_with_groq_whisper(audio_path: str) -> list[dict[str, Any]] | None:
+    """Fast, accurate cloud Whisper transcription with word/segment timestamps using Groq."""
+    from agentdesk.core.config import GROQ_API_KEY
+    if not GROQ_API_KEY:
+        return None
+    try:
+        import requests
+        url = "https://api.groq.com/openai/v1/audio/transcriptions"
+        headers = {"Authorization": f"Bearer {GROQ_API_KEY}"}
+        with open(audio_path, "rb") as f:
+            files = {"file": (os.path.basename(audio_path), f, "audio/wav")}
+            data = {
+                "model": "whisper-large-v3",
+                "response_format": "verbose_json",
+                "temperature": 0.0,
+            }
+            resp = requests.post(url, headers=headers, files=files, data=data, timeout=90)
+            if resp.status_code == 200:
+                result = resp.json()
+                raw_segments = result.get("segments", [])
+                total_duration = float(result.get("duration", 0.0))
+
+                segments_out: list[dict[str, Any]] = []
+                for seg in raw_segments:
+                    start_sec = float(seg.get("start", 0.0))
+                    mins = int(start_sec // 60)
+                    secs = int(start_sec % 60)
+                    segments_out.append({
+                        "timestamp": f"{mins:02d}:{secs:02d}",
+                        "seconds": round(start_sec, 2),
+                        "end_seconds": round(float(seg.get("end", start_sec + 5.0)), 2),
+                        "text": seg.get("text", "").strip(),
+                        "duration_total": total_duration,
+                    })
+                if segments_out:
+                    logger.info("Groq Whisper transcribed %d segments (total duration: %.1fs)", len(segments_out), total_duration)
+                    return segments_out
+    except Exception as exc:
+        logger.warning("Groq Whisper STT call failed: %s", exc)
+    return None
+
+
+def compute_ten_percent_milestones(
+    segments: list[dict[str, Any]],
+    total_duration_sec: float | None = None,
+) -> list[dict[str, Any]]:
+    """Generate 10% interval milestones (0%, 10%, 20%, ... 100%) showing what the speaker said at each interval."""
+    if not segments:
+        return []
+
+    if not total_duration_sec or total_duration_sec <= 0:
+        total_duration_sec = max([s.get("seconds", 0) for s in segments] + [60.0])
+
+    interval_step = total_duration_sec / 10.0
+    milestones: list[dict[str, Any]] = []
+
+    for idx in range(10):
+        target_pct = idx * 10
+        target_sec = idx * interval_step
+        target_min = int(target_sec // 60)
+        target_sec_rem = int(target_sec % 60)
+        ts_str = f"{target_min:02d}:{target_sec_rem:02d}"
+
+        # Find segment closest to this target_sec
+        best_seg = min(segments, key=lambda s: abs(s.get("seconds", 0) - target_sec))
+        
+        seg_idx = segments.index(best_seg)
+        window = segments[seg_idx : min(len(segments), seg_idx + 3)]
+        window_text = " ".join([w.get("text", "") for w in window]).strip()
+
+        milestones.append({
+            "percent": f"{target_pct}%",
+            "percent_num": target_pct,
+            "timestamp": ts_str,
+            "seconds": target_sec,
+            "spoken_text": window_text or best_seg.get("text", ""),
+            "start_quote": best_seg.get("text", "").strip()[:140],
+        })
+
+    return milestones
+
+
 def transcribe_audio_file(file_path: str) -> list[dict[str, Any]]:
     """Full pipeline: extract audio, split if long, transcribe chunks with timestamps.
     
     Returns list of {"timestamp": "MM:SS", "seconds": float, "text": str}.
     """
     wav_path = extract_audio(file_path)
+
+    # 1. Try instant Groq Whisper STT first if configured
+    groq_segments = transcribe_with_groq_whisper(wav_path)
+    if groq_segments:
+        if os.path.exists(wav_path) and wav_path != file_path:
+            try:
+                os.remove(wav_path)
+            except Exception:
+                pass
+        return groq_segments
+
+    # 2. Fallback to chunked transcription
     segments = split_audio(wav_path, segment_length_sec=600, overlap_sec=10)
     transcript_segments: list[dict[str, Any]] = []
 

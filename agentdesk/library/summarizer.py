@@ -18,39 +18,64 @@ logger = get_logger(__name__)
 
 PROMPTS = {
     "short": (
-        "Provide a clear, high-level summary (2-3 paragraphs) of the following content in {language}. "
-        "Highlight the primary thesis, key context, and concluding takeaways.\n\nContent:\n{content}"
+        "Provide a clear, high-level summary (3 thorough paragraphs) of the following content in {language}. "
+        "Highlight the primary thesis, key context, methodology, and concluding takeaways.\n\nContent:\n{content}"
     ),
     "detailed": (
-        "Produce detailed, comprehensive study notes on the following content in {language}. "
-        "Organize with markdown headings, structured bullet points, key explanations, and in-depth analysis.\n\nContent:\n{content}"
+        "You are an expert academic tutor and university professor. Generate thorough, master-level comprehensive study notes from the following content in {language}.\n"
+        "Structure your output using clear Markdown headings:\n"
+        "# 📖 Comprehensive Study Guide & Notes\n\n"
+        "## 1. Executive Summary & Core Motivation\n"
+        "Thorough 2-paragraph overview explaining the core thesis, significance, and context.\n\n"
+        "## 2. In-Depth Conceptual Architecture & Breakdown\n"
+        "- Divide into structured sub-sections.\n"
+        "- Detail every key concept, formula, algorithm, mechanism, and supporting evidence.\n"
+        "- Use bold emphasis for key technical terms.\n\n"
+        "## 3. Concrete Examples, Applications & Case Studies\n"
+        "- Highlight practical real-world applications or problem scenarios discussed.\n\n"
+        "## 4. Nuances, Edge Cases & Common Misconceptions\n"
+        "- Important distinctions, pitfalls, or tricky concepts students often get wrong.\n\n"
+        "## 5. High-Yield Review Takeaways & Formulas\n"
+        "- Bullet points of essential definitions, facts, and equations.\n\n"
+        "Content:\n{content}"
     ),
     "key_points": (
-        "Extract the top 7 to 10 most critical takeaways and key points from this content in {language}. "
-        "Format as clear markdown bullet points with bold keywords.\n\nContent:\n{content}"
+        "Extract the top 10 most critical takeaways and core principles from this content in {language}. "
+        "Format as detailed markdown bullet points with bold keywords and thorough context.\n\nContent:\n{content}"
     ),
     "glossary": (
-        "Create a glossary of key terms, technical concepts, acronyms, and formulas mentioned in this content in {language}. "
-        "Format as: **Term**: Clear definition / explanation.\n\nContent:\n{content}"
+        "Create an exhaustive glossary of key terms, technical concepts, acronyms, and formulas mentioned in this content in {language}. "
+        "Format as: **Term**: In-depth definition, context, and practical significance.\n\nContent:\n{content}"
     ),
     "flashcards": (
-        "Generate 8 to 12 study flashcards from the following content in {language}. "
-        "Format each flashcard exactly as:\n"
-        "**Q**: [Question]\n**A**: [Answer]\n---\n\nContent:\n{content}"
+        "You are an expert tutor creating high-yield active recall flashcards.\n"
+        "Generate 12 to 16 comprehensive, concept-testing flashcards from the following content in {language}.\n"
+        "Each card must test understanding of an important principle, formula, comparison, definition, or application (avoid trivial or surface-level questions).\n"
+        "Format each flashcard strictly as:\n"
+        "**Q**: [Precise, challenging conceptual question]\n"
+        "**A**: [Accurate, thorough answer with the core insight and terminology bolded]\n"
+        "---\n\nContent:\n{content}"
     ),
     "quiz": (
-        "Generate a 5-question multiple choice study quiz based on this content in {language}. "
-        "For each question, list 4 options (A, B, C, D) and specify the correct answer with an explanation.\n\nContent:\n{content}"
+        "Generate a rigorous 5-to-8 question academic multiple choice quiz based strictly on this content in {language}. "
+        "Each question should test comprehension, application, or critical analysis.\n"
+        "For each question, list 4 options (A, B, C, D) and specify the correct answer with a thorough explanation.\n\nContent:\n{content}"
     ),
     "timeline": (
-        "Construct a chronological or thematic timeline of events, topics, or discussion flow from this lecture/document in {language}. "
-        "Use bullet points with clear stages or timestamps where applicable.\n\nContent:\n{content}"
+        "You are an expert lecture analyst. Construct a chronological 10% interval progress breakdown of this content in {language}.\n"
+        "Divide the material across 10 progression intervals (0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%):\n\n"
+        "For each 10% interval milestone:\n"
+        "### ⏱️ [MM:SS] (X% Milestone) — [Descriptive Phase Title]\n"
+        "- **What Was Spoken / Discussed**: Exact quote or direct account of what the speaker explained in this section.\n"
+        "- **Core Academic Concept**: In-depth explanation of the main topic or principle taught in this interval.\n"
+        "- **Key Terminology**: Any technical terms or formulas introduced.\n\n"
+        "Content:\n{content}"
     ),
 }
 
 
 def _call_groq(prompt: str, system_prompt: str = "You are AgentDesk, an expert AI academic tutor.") -> str | None:
-    """Call Groq API (Llama-3.3-70B) if GROQ_API_KEY is configured."""
+    """Call Groq API (Qwen 3.8 / GPT-OSS) if GROQ_API_KEY is configured."""
     if not GROQ_API_KEY:
         return None
     try:
@@ -60,21 +85,25 @@ def _call_groq(prompt: str, system_prompt: str = "You are AgentDesk, an expert A
             "Authorization": f"Bearer {GROQ_API_KEY}",
             "Content-Type": "application/json",
         }
-        payload = {
-            "model": "qwen/qwen3.8-27b",
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": prompt},
-            ],
-            "temperature": 0.3,
-            "max_tokens": 2048,
-        }
-        resp = requests.post(url, headers=headers, json=payload, timeout=45)
-        if resp.status_code == 200:
-            content = resp.json()["choices"][0]["message"]["content"]
-            if content:
-                logger.info("Successfully generated summary via Groq Llama-3.3-70B.")
-                return content.strip()
+        for groq_model in ("qwen/qwen3.8-27b", "openai/gpt-oss-120b"):
+            try:
+                payload = {
+                    "model": groq_model,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": prompt},
+                    ],
+                    "temperature": 0.3,
+                    "max_tokens": 4096,
+                }
+                resp = requests.post(url, headers=headers, json=payload, timeout=60)
+                if resp.status_code == 200:
+                    content = resp.json()["choices"][0]["message"]["content"]
+                    if content and content.strip():
+                        logger.info("Successfully generated summary via Groq %s.", groq_model)
+                        return content.strip()
+            except Exception as e:
+                logger.warning("Groq model %s failed: %s", groq_model, e)
     except Exception as exc:
         logger.warning("Groq inference call failed: %s", exc)
     return None

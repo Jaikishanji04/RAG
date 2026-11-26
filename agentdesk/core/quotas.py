@@ -115,19 +115,19 @@ class QuotaManager:
         current_user_storage_bytes: int = 0,
         current_user_file_count: int = 0,
     ) -> None:
-        max_file_size_mb = self.limits.get("max_file_size_mb", 50)
+        max_file_size_mb = self.limits.get("max_file_size_mb", 1024)
         if file_size_bytes > max_file_size_mb * 1024 * 1024:
             raise QuotaExceededError(
-                f"File size exceeds maximum allowed limit of {max_file_size_mb} MB"
+                f"File size exceeds maximum allowed limit of {max_file_size_mb} MB (1 GB)"
             )
 
-        max_storage_mb = self.limits.get("max_storage_mb", 500)
+        max_storage_mb = self.limits.get("max_storage_mb", 4096)
         if (current_user_storage_bytes + file_size_bytes) > max_storage_mb * 1024 * 1024:
             raise QuotaExceededError(
                 f"Upload would exceed your total storage quota of {max_storage_mb} MB"
             )
 
-        max_files = self.limits.get("max_files", 100)
+        max_files = self.limits.get("max_files", 500)
         if current_user_file_count >= max_files:
             raise QuotaExceededError(
                 f"Upload would exceed the maximum allowed limit of {max_files} files"
