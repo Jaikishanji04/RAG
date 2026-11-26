@@ -25,15 +25,15 @@ logger = get_logger(__name__)
 
 st.set_page_config(
     page_title="Personal Library · AgentDesk",
-    page_icon="🗂️",
+    page_icon=":material/inventory_2:",
     layout="wide",
 )
 apply_theme()
 
 # ── Auth Check ────────────────────────────────────────────────────────────────
 if not st.session_state.get("user"):
-    st.warning("⚠️ Please log in to access your Library.")
-    if st.button("🚀 One-Click Quick Login", type="primary"):
+    st.warning("Please log in to access your Library.", icon=":material/warning:")
+    if st.button("One-Click Quick Login", icon=":material/rocket_launch:", type="primary"):
         st.session_state["user"] = {"email": "admin@agentdesk.app", "id": "admin-user"}
         st.session_state["access_token"] = "admin-session"
         st.rerun()
@@ -92,7 +92,7 @@ if "selected_item_id" not in st.session_state:
     st.session_state["selected_item_id"] = None
 
 # Header
-st.title("🗂️ Personal Library")
+st.title(":material/inventory_2: Personal Library")
 st.caption("Browse, search, export, and study your saved summaries and knowledge bases.")
 
 # ── Item Detail View Modal / Panel ────────────────────────────────────────────
@@ -104,7 +104,7 @@ if selected_item_id:
         st.rerun()
 
     # Back button
-    if st.button("← Back to Library Grid"):
+    if st.button("Back to Library Grid", icon=":material/arrow_back:"):
         st.session_state["selected_item_id"] = None
         st.rerun()
 
@@ -112,7 +112,7 @@ if selected_item_id:
     header_col1, header_col2 = st.columns([3, 1])
 
     with header_col1:
-        st.subheader(f"📖 {item.get('title')}")
+        st.subheader(f":material/menu_book: {item.get('title')}")
         meta_str = f"**Type:** {item.get('source_type', '').title()} | **Language:** {item.get('language', 'English')}"
         if item.get("duration"):
             meta_str += f" | **Duration:** {item['duration']}"
@@ -128,19 +128,20 @@ if selected_item_id:
         # Original file status
         file_id = item.get("file_id")
         if file_id:
-            st.info("💾 Original file removed (storage policy). Knowledge preserved.")
+            st.info("Original file removed (storage policy). Knowledge preserved.", icon=":material/save:")
         else:
-            st.info("☁️ Cloud knowledge entry")
+            st.info("Cloud knowledge entry", icon=":material/cloud:")
 
-        fav_label = "⭐ Favorited" if item.get("favorite") else "☆ Add to Favorites"
-        if st.button(fav_label, key="detail_fav_btn"):
+        fav_label = "Favorited" if item.get("favorite") else "Add to Favorites"
+        fav_icon = ":material/star:" if item.get("favorite") else ":material/star_border:"
+        if st.button(fav_label, icon=fav_icon, key="detail_fav_btn"):
             lib_repo.update_item(item["id"], user_id, favorite=not item.get("favorite"))
             st.rerun()
 
     # Action Toolbar
     act_col1, act_col2, act_col3, act_col4 = st.columns(4)
     with act_col1:
-        if st.button("💬 Study & Chat with this item"):
+        if st.button("Study & Chat with this item", icon=":material/chat:"):
             st.session_state["active_file_id"] = item.get("file_id") or item["id"]
             st.session_state["active_file_title"] = item["title"]
             # Load primary summary into workspace
@@ -150,18 +151,18 @@ if selected_item_id:
             st.session_state["latest_quiz"] = summaries_dict.get("quiz")
             st.switch_page("pages/01_Study_Workspace.py")
 
-    with act_col2, st.popover("✏️ Rename / Move"):
+    with act_col2, st.popover("Rename / Move", icon=":material/edit:"):
         new_title = st.text_input("Title", value=item.get("title", ""))
         new_tag = st.text_input("Add Tag", placeholder="e.g. physics")
         if st.button("Save Changes"):
             lib_repo.update_item(item["id"], user_id, title=new_title)
             if new_tag:
                 lib_repo.add_tag(item["id"], user_id, new_tag)
-            st.success("Updated!")
+            st.success("Updated!", icon=":material/check_circle:")
             st.rerun()
 
     with act_col3:
-        with st.popover("🔄 Regenerate"):
+        with st.popover("Regenerate", icon=":material/refresh:"):
             regen_kind = st.selectbox("Output Kind", ["Detailed Notes", "Short Summary", "Key Points", "Glossary", "Flashcards", "Quiz", "Timeline"])
             regen_lang = st.selectbox("Language", ["English", "Hindi", "Spanish", "French", "German"])
             if st.button("Regenerate Output"):
@@ -170,29 +171,29 @@ if selected_item_id:
                     base_text = "\n\n".join(s.get("content", "") for s in item.get("summaries", [])) or item["title"]
                     new_content = generate_summary(base_text, kind=regen_kind, language=regen_lang)
                     lib_repo.add_summary(item["id"], user_id, regen_kind.lower().replace(" ", "_"), new_content)
-                st.success("Regenerated successfully!")
+                st.success("Regenerated successfully!", icon=":material/check_circle:")
                 st.rerun()
 
     with act_col4:
-        with st.popover("🗑️ Delete Item"):
-            st.warning("⚠️ This will permanently remove this entry, its summaries, and vector embeddings.")
+        with st.popover("Delete Item", icon=":material/delete:"):
+            st.warning("This will permanently remove this entry, its summaries, and vector embeddings.", icon=":material/warning:")
             if st.button("Confirm Delete", type="primary"):
                 lib_repo.delete_item(item["id"], user_id)
                 st.session_state["selected_item_id"] = None
-                st.success("Deleted from Library.")
+                st.success("Deleted from Library.", icon=":material/check_circle:")
                 st.rerun()
 
     # Detail View Tabs
     summaries_map = {s.get("kind", "").lower(): s.get("content", "") for s in item.get("summaries", [])}
 
     tab_sum, tab_det, tab_pts, tab_fc, tab_qz, tab_tr, tab_exp = st.tabs([
-        "📝 Summary",
-        "📑 Detailed Notes",
-        "💡 Key Points",
-        "🗂️ Flashcards",
-        "❓ Quiz",
-        "📜 Transcript / Content",
-        "📥 Export",
+        ":material/summarize: Summary",
+        ":material/description: Detailed Notes",
+        ":material/lightbulb: Key Points",
+        ":material/style: Flashcards",
+        ":material/help: Quiz",
+        ":material/menu_book: Transcript / Content",
+        ":material/download: Export",
     ])
 
     with tab_sum:
@@ -236,22 +237,25 @@ if selected_item_id:
 
         col_md, col_docx, col_pdf = st.columns(3)
         col_md.download_button(
-            "📄 Download Markdown (.md)",
+            "Download Markdown (.md)",
             data=md_data,
             file_name=f"{safe_name}.md",
             mime="text/markdown",
+            icon=":material/description:",
         )
         col_docx.download_button(
-            "📘 Download Word (.docx)",
+            "Download Word (.docx)",
             data=docx_data,
             file_name=f"{safe_name}.docx",
             mime="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            icon=":material/article:",
         )
         col_pdf.download_button(
-            "📕 Download PDF (.pdf)",
+            "Download PDF (.pdf)",
             data=pdf_data,
             file_name=f"{safe_name}.pdf",
             mime="application/pdf",
+            icon=":material/picture_as_pdf:",
         )
 
     st.stop()
@@ -262,20 +266,20 @@ if selected_item_id:
 f_col1, f_col2, f_col3, f_col4 = st.columns([2, 1, 1, 1])
 
 with f_col1:
-    search_query = st.text_input("🔍 Search titles, summaries, and tags...", placeholder="Type to search...")
+    search_query = st.text_input("Search titles, summaries, and tags...", placeholder="Type to search...", key="lib_search_input")
 with f_col2:
     sort_by = st.selectbox("Sort by", ["Newest", "Oldest", "Title", "Duration / Pages"])
 with f_col3:
-    fav_only = st.checkbox("⭐ Favorites only", value=False)
+    fav_only = st.checkbox("Favorites only", value=False)
 with f_col4:
     page_size = st.selectbox("Items per page", [6, 9, 12, 24], index=1)
 
 # Tab Categories
 tab_all, tab_video, tab_pdf, tab_sheets = st.tabs([
-    "🌐 All Items",
-    "🎥 Videos & Audio",
-    "📄 PDFs & Documents",
-    "📊 Spreadsheets",
+    ":material/public: All Items",
+    ":material/videocam: Videos & Audio",
+    ":material/description: PDFs & Documents",
+    ":material/table_chart: Spreadsheets",
 ])
 
 sort_key_map = {
@@ -299,14 +303,14 @@ def render_grid(source_filter: str | None = None, grid_key: str = "all"):
         st.markdown(
             """
             <div style="text-align: center; padding: 3rem 1rem;">
-                <div style="font-size: 3rem;">🌱</div>
+                <div class="icon-chip" style="margin: 0 auto 1rem auto; width: 64px; height: 64px; border-radius: 16px;"><span class="mi" style="font-size: 36px;">inventory_2</span></div>
                 <h3>Your Library is empty</h3>
                 <p class="agd-muted">Upload lectures, PDFs, presentations or spreadsheets in the Study Workspace.</p>
             </div>
             """,
             unsafe_allow_html=True,
         )
-        if st.button("🚀 Upload your first file", type="primary", key=f"upload_first_{grid_key}"):
+        if st.button("Upload your first file", icon=":material/upload:", type="primary", key=f"upload_first_{grid_key}"):
             st.switch_page("pages/01_Study_Workspace.py")
         return
 
@@ -317,10 +321,11 @@ def render_grid(source_filter: str | None = None, grid_key: str = "all"):
     with bundle_col2:
         zip_bundle = create_export_bundle_zip(items)
         st.download_button(
-            "📦 Download All as ZIP",
+            "Download All as ZIP",
             data=zip_bundle,
             file_name="AgentDesk_Library_Bundle.zip",
             mime="application/zip",
+            icon=":material/folder_zip:",
             help="Download all items in Markdown, Word, and PDF formats.",
             key=f"dl_bundle_{grid_key}",
         )
@@ -331,8 +336,9 @@ def render_grid(source_filter: str | None = None, grid_key: str = "all"):
         with cols[idx % 3]:
             # Type icon
             stype = it.get("source_type", "doc").lower()
-            icon = "🎥" if stype in ["video", "youtube"] else "🎧" if stype == "audio" else "📄" if stype == "pdf" else "📊" if stype == "sheet" else "📑"
-            fav_star = "⭐" if it.get("favorite") else "☆"
+            icon_name = "videocam" if stype in ["video", "youtube"] else "headphones" if stype == "audio" else "description" if stype == "pdf" else "table_chart" if stype == "sheet" else "article"
+            fav_icon_name = "star" if it.get("favorite") else "star_border"
+            fav_color = "#C2410C" if it.get("favorite") else "#78716C"
 
             # 2-line summary preview
             summaries = it.get("summaries", [])
@@ -350,13 +356,13 @@ def render_grid(source_filter: str | None = None, grid_key: str = "all"):
                 <div class="card" style="min-height: 220px; display: flex; flex-direction: column; justify-content: space-between;">
                     <div>
                         <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <span style="font-size: 1.6rem;">{icon}</span>
-                            <span style="font-size: 1.2rem;">{fav_star}</span>
+                            <span class="mi" style="font-size: 1.6rem; color: #C2410C;">{icon_name}</span>
+                            <span class="mi" style="font-size: 1.2rem; color: {fav_color};">{fav_icon_name}</span>
                         </div>
-                        <h4 style="margin: 0.4rem 0 0.2rem 0; font-size: 1.05rem; line-height: 1.3; color: #0F172A;">{it.get('title', 'Document')}</h4>
+                        <h4 style="margin: 0.4rem 0 0.2rem 0; font-size: 1.05rem; line-height: 1.3; color: #292524;">{it.get('title', 'Document')}</h4>
                         <div class="app-sub" style="font-size: 0.85rem; margin-bottom: 0.4rem;">{it.get('source_type', '').title()} · {meta_info}</div>
                         <div style="margin-bottom: 0.5rem;">{tag_html}</div>
-                        <p style="font-size: 0.85rem; color: #64748B; margin-top: 0.4rem;">{preview_text}</p>
+                        <p style="font-size: 0.85rem; color: #78716C; margin-top: 0.4rem;">{preview_text}</p>
                     </div>
                 </div>
                 """,
@@ -365,11 +371,12 @@ def render_grid(source_filter: str | None = None, grid_key: str = "all"):
 
             btn_col1, btn_col2 = st.columns([2, 1])
             with btn_col1:
-                if st.button("Open Item", key=f"open_{it['id']}"):
+                if st.button("Open Item", icon=":material/open_in_new:", key=f"open_{it['id']}"):
                     st.session_state["selected_item_id"] = it["id"]
                     st.rerun()
             with btn_col2:
-                if st.button(fav_star, key=f"fav_{it['id']}"):
+                fav_btn_icon = ":material/star:" if it.get("favorite") else ":material/star_border:"
+                if st.button("Fav" if it.get("favorite") else "Star", icon=fav_btn_icon, key=f"fav_{it['id']}"):
                     lib_repo.update_item(it["id"], user_id, favorite=not it.get("favorite"))
                     st.rerun()
 

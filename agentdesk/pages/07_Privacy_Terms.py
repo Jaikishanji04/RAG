@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-st.set_page_config(page_title="Privacy & Terms · AgentDesk", page_icon="🔒", layout="wide")
+st.set_page_config(page_title="Privacy & Terms · AgentDesk", page_icon=":material/shield:", layout="wide")
 
 import pathlib
 import sys
@@ -14,7 +14,7 @@ from theme import apply_theme
 
 apply_theme()
 
-st.title("🔒 Privacy Policy & Terms of Service")
+st.title(":material/shield: Privacy Policy & Terms of Service")
 st.caption("Last updated: November 2026")
 
 st.markdown("""

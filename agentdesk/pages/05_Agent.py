@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-st.set_page_config(page_title="AgentDesk · AI Assistant", page_icon="🤖", layout="wide")
+st.set_page_config(page_title="AgentDesk · AI Assistant", page_icon=":material/smart_toy:", layout="wide")
 
 from theme import apply_theme
 from agentdesk.core.config import get_settings
@@ -19,8 +19,8 @@ _settings = get_settings()
 # Auth guard
 # ---------------------------------------------------------------------------
 if not st.session_state.get("user") and not _settings.demo_mode:
-    st.warning("⚠️ Please log in to chat with the AI Assistant.")
-    if st.button("🚀 One-Click Quick Login", type="primary"):
+    st.warning("Please log in to chat with the AI Assistant.", icon=":material/warning:")
+    if st.button("One-Click Quick Login", icon=":material/rocket_launch:", type="primary"):
         st.session_state["user"] = {"email": "admin@agentdesk.app", "id": "admin-user"}
         st.session_state["access_token"] = "admin-session"
         st.rerun()
@@ -44,14 +44,14 @@ if "agent_responses" not in st.session_state:
 # ---------------------------------------------------------------------------
 # Header
 # ---------------------------------------------------------------------------
-st.title("🤖 AI Assistant")
+st.title(":material/smart_toy: AI Assistant")
 st.caption(
     "Ask anything about your documents, emails, deadlines, or spreadsheets. "
     "The agent will choose the right tools automatically."
 )
 
 if _settings.demo_mode:
-    st.info("🎭 **Demo Mode** — using mock data, no API calls made.", icon="ℹ️")
+    st.info("**Demo Mode** — using mock data, no API calls made.", icon=":material/theater_comedy:")
 
 # ---------------------------------------------------------------------------
 # Quick-prompt chips
@@ -82,7 +82,7 @@ with chat_container:
             st.markdown(turn["content"])
             # Steps expander
             if turn.get("steps"):
-                with st.expander(f"🔍 Agent steps ({len(turn['steps'])} tool calls)"):
+                with st.expander(f":material/search: Agent steps ({len(turn['steps'])} tool calls)"):
                     for step in turn["steps"]:
                         st.markdown(
                             f"**Round {step['round_num']}** · `{step['tool_name']}` "
@@ -92,7 +92,7 @@ with chat_container:
                         st.caption(f"Result summary: {step['result_summary'][:200]}")
             # Citations expander
             if turn.get("citations"):
-                with st.expander(f"📚 Sources ({len(turn['citations'])} chunks)"):
+                with st.expander(f":material/menu_book: Sources ({len(turn['citations'])} chunks)"):
                     for c in turn["citations"]:
                         st.markdown(
                             f"- **{c.get('source', 'Unknown')}** "
@@ -152,8 +152,8 @@ if user_input:
                     steps = []
                     citations = []
                 except Exception as exc:
-                    full_text = f"⚠️ Error: {exc}"
-                    placeholder.error(full_text)
+                    full_text = f"Error: {exc}"
+                    placeholder.error(full_text, icon=":material/error:")
                     steps = []
                     citations = []
 
@@ -171,17 +171,23 @@ if user_input:
 # Sidebar – controls
 # ---------------------------------------------------------------------------
 with st.sidebar:
-    st.header("🤖 Assistant Settings")
+    st.header(":material/tune: Assistant Settings")
     st.markdown(f"**User ID:** `{user_id[:8]}…`")
-    st.markdown(f"**Demo mode:** {'✅' if _settings.demo_mode else '❌'}")
+    st.markdown(f"**Demo mode:** {':material/check_circle: Active' if _settings.demo_mode else ':material/cancel: Inactive'}")
 
-    if st.button("🗑️ Clear conversation", use_container_width=True):
+    if st.button("Clear conversation", icon=":material/delete:", use_container_width=True):
         st.session_state.agent_history = []
         st.session_state.agent_responses = []
         st.rerun()
 
     st.divider()
     st.markdown("**Tool availability**")
-    tools = ["📄 Document search", "📊 Spreadsheet Q&A", "📧 Inbox search", "📅 Deadline extract", "📝 Summariser"]
+    tools = [
+        ":material/description: Document search",
+        ":material/table_chart: Spreadsheet Q&A",
+        ":material/mail: Inbox search",
+        ":material/event_upcoming: Deadline extract",
+        ":material/summarize: Summariser",
+    ]
     for tool in tools:
         st.markdown(f"- {tool}")

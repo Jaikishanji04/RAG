@@ -5,7 +5,7 @@ import streamlit as st
 
 st.set_page_config(
     page_title="AgentDesk",
-    page_icon="🤖",
+    page_icon=":material/smart_toy:",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -103,9 +103,9 @@ def _do_login(email: str, password: str) -> bool:
     except Exception as exc:
         msg = str(exc)
         if "Invalid login credentials" in msg:
-            st.session_state["auth_error"] = "❌ Wrong email or password."
+            st.session_state["auth_error"] = "Wrong email or password."
         elif "Email not confirmed" in msg:
-            st.session_state["auth_error"] = "📧 Please verify your email first — check your inbox."
+            st.session_state["auth_error"] = "Please verify your email first — check your inbox."
         else:
             st.session_state["auth_error"] = f"Login failed: {exc}"
         return False
@@ -116,10 +116,10 @@ def _do_signup(email: str, password: str, confirm: str) -> bool:
         st.session_state["auth_error"] = "Demo mode: Sign-up is simulated. Use the Guest login instead."
         return False
     if password != confirm:
-        st.session_state["auth_error"] = "❌ Passwords do not match."
+        st.session_state["auth_error"] = "Passwords do not match."
         return False
     if len(password) < 6:
-        st.session_state["auth_error"] = "❌ Password must be at least 6 characters."
+        st.session_state["auth_error"] = "Password must be at least 6 characters."
         return False
     sb = _get_supabase()
     if not sb:
@@ -138,19 +138,41 @@ def _do_signup(email: str, password: str, confirm: str) -> bool:
 def _hero():
     st.markdown("""
     <div style='text-align:center; padding: 1.5rem 0 1rem 0'>
-      <h1 class="app-title">🤖 AgentDesk</h1>
+      <h1 class="app-title"><span class="mi" style="font-size:2.4rem; color:var(--primary); vertical-align:middle; margin-right:8px;">smart_toy</span>AgentDesk</h1>
       <p class="app-sub">
         Study smarter · Manage your inbox · Never miss a deadline
       </p>
       <div style='margin-top:0.75rem'>
-        <span class="feature-pill">📚 Study Workspace</span>
-        <span class="feature-pill">📬 Inbox Agent</span>
-        <span class="feature-pill">📅 Deadlines</span>
-        <span class="feature-pill">🤖 AI Assistant</span>
-        <span class="feature-pill">🗂️ Library</span>
+        <span class="feature-pill"><span class="mi" style="font-size:16px; margin-right:4px;">auto_stories</span> Study Workspace</span>
+        <span class="feature-pill"><span class="mi" style="font-size:16px; margin-right:4px;">inbox</span> Inbox Agent</span>
+        <span class="feature-pill"><span class="mi" style="font-size:16px; margin-right:4px;">event_upcoming</span> Deadlines</span>
+        <span class="feature-pill"><span class="mi" style="font-size:16px; margin-right:4px;">smart_toy</span> AI Assistant</span>
+        <span class="feature-pill"><span class="mi" style="font-size:16px; margin-right:4px;">inventory_2</span> Library</span>
       </div>
     </div>
     """, unsafe_allow_html=True)
+
+
+# ── Feature Cards (Material Symbols + .card class) ───────────────────────────
+def _render_feature_cards():
+    cards = [
+        ("auto_stories", "Study Workspace", "Upload lectures, PDFs and slides. Get summaries, flashcards and quizzes.", "pages/01_Study_Workspace.py"),
+        ("inventory_2", "Library", "Every summary saved. Search, filter and revisit anytime.", "pages/02_Library.py"),
+        ("inbox", "Inbox Agent", "Query Gmail in plain English. Digest, summarise and prioritise.", "pages/03_Inbox_Agent.py"),
+        ("event_upcoming", "Deadlines", "Track due dates and never miss a deadline.", "pages/04_Deadlines.py"),
+    ]
+    cols = st.columns(4)
+    for col, (icon_name, title, desc, page_path) in zip(cols, cards):
+        with col:
+            st.markdown(
+                f"""<div class="card" style="height: 100%;">
+  <div class="icon-chip"><span class="mi">{icon_name}</span></div>
+  <h4>{title}</h4>
+  <p>{desc}</p>
+</div>""",
+                unsafe_allow_html=True,
+            )
+            st.page_link(page_path, label="Open", icon=":material/arrow_forward:", use_container_width=True)
 
 
 # ── Auth UI ───────────────────────────────────────────────────────────────────
@@ -158,12 +180,12 @@ def _auth_ui():
     col_l, col_m, col_r = st.columns([1, 1.6, 1])
     with col_m:
         st.markdown('<div class="auth-card">', unsafe_allow_html=True)
-        st.markdown('<div class="auth-title">Welcome Back 👋</div>', unsafe_allow_html=True)
+        st.markdown('<div class="auth-title">Welcome Back <span class="mi" style="font-size:26px;">waving_hand</span></div>', unsafe_allow_html=True)
         st.markdown('<div class="auth-subtitle">Sign in to your AgentDesk account</div>', unsafe_allow_html=True)
 
         # Error display
         if st.session_state.get("auth_error"):
-            st.error(st.session_state["auth_error"])
+            st.error(st.session_state["auth_error"], icon=":material/error:")
 
         # ── 1-Click Sign in with Google ──────────────────────────────────────
         from agentdesk.core.config import GOOGLE_OAUTH_CLIENT_ID
@@ -172,15 +194,15 @@ def _auth_ui():
             try:
                 auth_url, auth_state = get_gmail_auth_url()
                 st.session_state["oauth_state"] = auth_state
-                st.link_button("🌐 Continue with Google", auth_url, use_container_width=True, type="primary")
+                st.link_button("Continue with Google", auth_url, icon=":material/public:", use_container_width=True, type="primary")
             except Exception as e:
-                st.button("🌐 Continue with Google", disabled=True, help=f"Google OAuth: {e}")
+                st.button("Continue with Google", icon=":material/public:", disabled=True, help=f"Google OAuth: {e}")
 
         # Guest login button
         if DEMO_MODE:
-            st.info("🧪 Demo Mode — using simulated data, no real API calls.")
+            st.info("Demo Mode — using simulated data, no real API calls.", icon=":material/science:")
 
-        if st.button("🚀 Continue as Guest (Demo)", use_container_width=True, type="secondary"):
+        if st.button("Continue as Guest (Demo)", icon=":material/rocket_launch:", use_container_width=True, type="secondary"):
             st.session_state["user"] = {"email": "guest@agentdesk.app", "id": "demo-user"}
             st.session_state["access_token"] = "demo-token"
             st.session_state["auth_error"] = None
@@ -188,7 +210,7 @@ def _auth_ui():
 
         st.markdown('<div class="divider-text">— or use email & password —</div>', unsafe_allow_html=True)
 
-        tab_login, tab_signup = st.tabs(["🔑 Log in", "✨ Sign up"])
+        tab_login, tab_signup = st.tabs([":material/key: Log in", ":material/sparkles: Sign up"])
 
         with tab_login:
             with st.form("login_form", clear_on_submit=False):
@@ -214,7 +236,7 @@ def _auth_ui():
                 submitted2 = st.form_submit_button("Create account →", type="primary", use_container_width=True)
                 if submitted2:
                     if _do_signup(email2, password2, confirm2):
-                        st.success("✅ Account created! Check your email for a confirmation link, then log in.")
+                        st.success("Account created! Check your email for a confirmation link, then log in.", icon=":material/check_circle:")
                     else:
                         st.rerun()
 
@@ -247,10 +269,10 @@ def _logged_in_sidebar():
             st.markdown(f"**{name_display}**")
         st.markdown(f"`{email_display}`")
         if is_guest:
-            st.caption("🎭 Guest mode — data is session-only")
+            st.caption(":material/theater_comedy: Guest mode — data is session-only")
         else:
-            st.caption("🔐 Signed in with Supabase")
-        if st.button("Log out", use_container_width=True):
+            st.caption(":material/lock: Signed in with Supabase")
+        if st.button("Log out", icon=":material/logout:", use_container_width=True):
             # Try to sign out from Supabase
             if not DEMO_MODE and not is_guest:
                 try:
@@ -279,28 +301,14 @@ if st.session_state["user"]:
     st.divider()
 
     if is_guest:
-        st.info("👋 You're browsing as a **Guest**. All features work with demo data. [Create a free account](#) to save your work permanently.", icon="💡")
+        st.info("You're browsing as a **Guest**. All features work with demo data. [Create a free account](#) to save your work permanently.", icon=":material/lightbulb:")
     else:
-        st.success(f"✅ Signed in as **{email_display}**. Your data is saved to Supabase.", icon="🔐")
+        st.success(f"Signed in as **{email_display}**. Your data is saved to Supabase.", icon=":material/lock:")
 
-    # Feature cards
-    cols = st.columns(4)
-    cards = [
-        ("📚", "Study Workspace", "Upload lectures, PDFs & slides. Get AI summaries, flashcards and quizzes.", "Study_Workspace"),
-        ("🗂️", "Library", "Every summary saved. Search, filter and revisit anytime.", "Library"),
-        ("📬", "Inbox Agent", "Query Gmail in plain English. Digest, summarise and prioritise.", "Inbox_Agent"),
-        ("🤖", "AI Assistant", "Ask anything about your documents, emails and deadlines.", "Agent"),
-    ]
-    for col, (icon, title, desc, page) in zip(cols, cards):
-        col.markdown(
-            f"""<div class="card" style="text-align:center; cursor:pointer">
-                <div style="font-size:2rem; margin-bottom:0.5rem">{icon}</div>
-                <div style="font-weight:700; font-size:1.1rem; color:#0F172A; margin-bottom:0.4rem">{title}</div>
-                <p class="app-sub" style="font-size:0.875rem; margin:0">{desc}</p>
-            </div>""",
-            unsafe_allow_html=True,
-        )
+    _render_feature_cards()
 else:
     _hero()
     st.divider()
     _auth_ui()
+    st.divider()
+    _render_feature_cards()

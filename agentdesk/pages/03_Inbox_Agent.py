@@ -31,7 +31,7 @@ logger = get_logger(__name__)
 
 st.set_page_config(
     page_title="Inbox Agent · AgentDesk",
-    page_icon="📬",
+    page_icon=":material/inbox:",
     layout="wide",
 )
 apply_theme()
@@ -74,16 +74,16 @@ if "code" in query_params:
                     refresh_token=token_data["refresh_token"],
                     scopes=token_data.get("scopes", []),
                 )
-                st.success(f"🎉 Successfully signed in with Google: {gmail_email}!")
+                st.success(f"Successfully signed in with Google: {gmail_email}!", icon=":material/celebration:")
             else:
-                st.warning("⚠️ Connected without refresh token. You may need to reconnect if token expires.")
+                st.warning("Connected without refresh token. You may need to reconnect if token expires.", icon=":material/warning:")
             # Clear query params and refresh
             st.query_params.clear()
             st.rerun()
         except Exception as exc:
             logger.error("OAuth callback error: %s", exc)
-            st.error(f"OAuth exchange failed: {exc}")
-            st.info("💡 The authorization code was from an earlier session. Click 'One-Click Quick Login' or 'Connect Gmail' below to refresh.")
+            st.error(f"OAuth exchange failed: {exc}", icon=":material/error:")
+            st.info("The authorization code was from an earlier session. Click 'One-Click Quick Login' or 'Connect Gmail' below to refresh.", icon=":material/lightbulb:")
             st.query_params.clear()
 
 # ── Auth Check ────────────────────────────────────────────────────────────────
@@ -98,7 +98,7 @@ user_jwt = st.session_state.get("access_token")
 accounts_repo = AccountsRepository(user_jwt)
 
 # Header
-st.title("📬 Inbox Agent")
+st.title(":material/inbox: Inbox Agent")
 st.caption("Query, filter, and digest your emails using plain English. Safe-by-default with strict read-only mail access.")
 
 # ── Connected Accounts Bar ───────────────────────────────────────────────────
@@ -112,8 +112,8 @@ with col_acc1:
         st.markdown(
             f"""
             <div class="banner" style="display:flex; align-items:center; gap:0.5rem;">
-                <span style="font-size:1.2rem;">🟢</span>
-                <strong style="color:#0F172A;">Connected Gmail:</strong> <code>{acc.get('email')}</code>
+                <span class="mi" style="font-size:1.2rem; color:#16A34A;">check_circle</span>
+                <strong style="color:#292524;">Connected Gmail:</strong> <code>{acc.get('email')}</code>
                 <span class="agd-chip">Read-Only</span>
             </div>
             """,
@@ -123,8 +123,8 @@ with col_acc1:
         st.markdown(
             """
             <div class="banner" style="display:flex; align-items:center; gap:0.5rem;">
-                <span style="font-size:1.2rem;">⚪</span>
-                <strong style="color:#0F172A;">No Gmail account connected yet.</strong>
+                <span class="mi" style="font-size:1.2rem; color:#78716C;">radio_button_unchecked</span>
+                <strong style="color:#292524;">No Gmail account connected yet.</strong>
                 <span class="app-sub" style="font-size:0.85rem;">Using high-fidelity Demo Inbox.</span>
             </div>
             """,
@@ -142,11 +142,11 @@ with col_acc2:
                 auth_url, auth_state = get_gmail_auth_url()
                 # Verifier stored in gmail module's _OAUTH_CODE_VERIFIERS by state key
                 st.session_state["oauth_state"] = auth_state
-                st.link_button("🔗 Connect Gmail", auth_url, type="primary")
+                st.link_button("Connect Gmail", auth_url, icon=":material/link:", type="primary")
             except Exception as e:
-                st.button("🔗 Connect Gmail", disabled=True, help=f"Google OAuth: {e}")
+                st.button("Connect Gmail", icon=":material/link:", disabled=True, help=f"Google OAuth: {e}")
         else:
-            st.button("🔗 Connect Gmail (Disabled)", disabled=True, help="Set GOOGLE_OAUTH_CLIENT_ID in .env")
+            st.button("Connect Gmail (Disabled)", icon=":material/link_off:", disabled=True, help="Set GOOGLE_OAUTH_CLIENT_ID in .env")
 
 # ── Select Active Provider ────────────────────────────────────────────────────
 provider: MailProvider
@@ -166,13 +166,13 @@ st.subheader("Ask your Inbox")
 # Quick prompt chips
 col_p1, col_p2, col_p3, col_p4 = st.columns(4)
 quick_prompt = None
-if col_p1.button("📬 Show unread mails"):
+if col_p1.button("Show unread mails", icon=":material/mark_email_unread:"):
     quick_prompt = "show unread mails"
-if col_p2.button("📅 New mails today"):
+if col_p2.button("New mails today", icon=":material/today:"):
     quick_prompt = "new mails today"
-if col_p3.button("📎 Mails with attachments"):
+if col_p3.button("Mails with attachments", icon=":material/attach_file:"):
     quick_prompt = "mails with attachments"
-if col_p4.button("📝 Create daily digest"):
+if col_p4.button("Create daily digest", icon=":material/summarize:"):
     quick_prompt = "create daily digest"
 
 query_input = st.text_input(
@@ -181,7 +181,7 @@ query_input = st.text_input(
     placeholder="e.g. 'Show unread mails from professor', 'Find mails related to deadlines in the last 7 days'",
 )
 
-run_search = st.button("🔍 Search & Analyze", type="primary")
+run_search = st.button("Search & Analyze", icon=":material/search:", type="primary")
 
 effective_query = quick_prompt or query_input
 if (run_search or quick_prompt) and effective_query:
@@ -191,7 +191,7 @@ if (run_search or quick_prompt) and effective_query:
     st.markdown(
         f"""
         <div class="banner" style="padding:0.4rem 0.8rem; margin:0.5rem 0 1rem 0;">
-            <span style="font-weight:600; color:#0D9488;">Translated Provider Query:</span> 
+            <span style="font-weight:600; color:#C2410C;">Translated Provider Query:</span> 
             <code>{translated_syntax}</code>
         </div>
         """,
@@ -203,34 +203,34 @@ if (run_search or quick_prompt) and effective_query:
 
     provider_error = getattr(provider, "last_error", None)
     if provider_error:
-        st.error(f"⚠️ {provider_error}")
+        st.error(f"{provider_error}", icon=":material/error:")
     elif not messages:
-        st.info("No matching emails found for this query.")
-        st.caption("💡 Tip: Try queries like `'all mails'`, `'show unread mails'`, or searching by sender or keyword (e.g. `'Google'` or `'security'`).")
+        st.info("No matching emails found for this query.", icon=":material/info:")
+        st.caption("Tip: Try queries like `'all mails'`, `'show unread mails'`, or searching by sender or keyword (e.g. `'Google'` or `'security'`).")
     else:
         with st.spinner("Analyzing emails & generating executive insights with AI..."):
             digest_data = generate_daily_digest(messages)
 
         tab_digest, tab_cards = st.tabs([
-            "📊 Executive AI Digest & Action Center",
-            f"📩 Analyzed Email Cards & Reply Studio ({len(messages)})",
+            ":material/analytics: Executive AI Digest & Action Center",
+            f":material/mail: Analyzed Email Cards & Reply Studio ({len(messages)})",
         ])
 
         with tab_digest:
             # Metric badges
             m1, m2, m3, m4 = st.columns(4)
             m1.metric("Emails Analyzed", digest_data.get("count", len(messages)))
-            m2.metric("🔴 Urgent / Deadlines", digest_data.get("urgent_count", 0))
-            m3.metric("🟡 Action Required", digest_data.get("action_count", 0))
-            m4.metric("🟢 FYI / Updates", digest_data.get("fyi_count", 0))
+            m2.metric("Urgent / Deadlines", digest_data.get("urgent_count", 0))
+            m3.metric("Action Required", digest_data.get("action_count", 0))
+            m4.metric("FYI / Updates", digest_data.get("fyi_count", 0))
 
             st.divider()
             st.markdown(digest_data.get("content", ""))
 
             # Save Digest to Library button
-            if st.button("📥 Save this Digest to Library", type="primary", key="save_digest_btn"):
+            if st.button("Save this Digest to Library", icon=":material/save:", type="primary", key="save_digest_btn"):
                 saved_item = save_digest_to_library(digest_data, user_id, user_jwt)
-                st.success(f"✅ Saved digest to your Library as **{saved_item.get('title')}**!")
+                st.success(f"Saved digest to your Library as **{saved_item.get('title')}**!", icon=":material/check_circle:")
 
         with tab_cards:
             analyzed_list = digest_data.get("analyzed_emails", [])
@@ -239,33 +239,32 @@ if (run_search or quick_prompt) and effective_query:
             st.caption(f"Showing **{len(messages)}** message(s) with actionable intelligence and response drafts:")
             for m in messages:
                 analysis = analyzed_by_id.get(m.id) or analyze_email(m)
-                badge = "🔴 Unread" if m.is_unread else "⚪ Read"
-                att_badge = "📎 Has attachment" if m.has_attachments else ""
-                cat_badge = analysis.get("category", "🟢 FYI / Updates")
+                read_status = "Unread" if m.is_unread else "Read"
+                cat_badge = analysis.get("category", "FYI / Updates").replace("🟢 ", "").replace("🔴 ", "").replace("🟡 ", "")
 
-                with st.expander(f"{badge} | **[{cat_badge}]** **{m.subject}** — From: `{analysis.get('clean_sender', m.sender)}` ({m.date[:10]})", expanded=False):
-                    st.markdown(f"**⚡ Executive Takeaway:** {analysis.get('summary', m.snippet)}")
+                with st.expander(f"[{read_status}] [{cat_badge}] {m.subject} — From: `{analysis.get('clean_sender', m.sender)}` ({m.date[:10]})", expanded=False):
+                    st.markdown(f"**:material/bolt: Executive Takeaway:** {analysis.get('summary', m.snippet)}")
 
                     if analysis.get("deadline"):
-                        st.warning(f"⏰ **Deadline Detected:** {analysis['deadline']}")
+                        st.warning(f"**:material/event_upcoming: Deadline Detected:** {analysis['deadline']}")
 
                     actions = analysis.get("action_items", [])
                     if actions:
-                        st.markdown("**🎯 Action Items Required:**")
+                        st.markdown("**:material/task_alt: Action Items Required:**")
                         for act in actions:
                             st.markdown(f"- [ ] {act}")
 
                     key_points = analysis.get("key_points", [])
                     if key_points and key_points != [analysis.get("summary")]:
-                        st.markdown("**💡 Key Highlights:**")
+                        st.markdown("**:material/lightbulb: Key Highlights:**")
                         for kp in key_points:
                             st.markdown(f"- {kp}")
 
-                    st.markdown("**✍️ Contextual Quick Reply Draft:**")
+                    st.markdown("**:material/edit_note: Contextual Quick Reply Draft:**")
                     st.code(analysis.get("suggested_reply", ""), language="text")
 
-                    if att_badge:
-                        st.caption(att_badge)
+                    if m.has_attachments:
+                        st.caption(":material/attach_file: Has attachment")
                     st.divider()
                     st.caption("Sanitized Email Body (stripped of tracking, quotes & signatures):")
                     st.markdown(f"```text\n{m.body_text}\n```")

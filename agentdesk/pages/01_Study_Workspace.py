@@ -37,15 +37,15 @@ logger = get_logger(__name__)
 
 st.set_page_config(
     page_title="Study Workspace · AgentDesk",
-    page_icon="📚",
+    page_icon=":material/auto_stories:",
     layout="wide",
 )
 apply_theme()
 
 # ── Authentication Check ──────────────────────────────────────────────────────
 if not st.session_state.get("user"):
-    st.warning("⚠️ Please log in to access the Study Workspace.")
-    if st.button("🚀 One-Click Quick Login", type="primary"):
+    st.warning("Please log in to access the Study Workspace.", icon=":material/warning:")
+    if st.button("One-Click Quick Login", icon=":material/rocket_launch:", type="primary"):
         st.session_state["user"] = {"email": "admin@agentdesk.app", "id": "admin-user"}
         st.session_state["access_token"] = "admin-session"
         st.rerun()
@@ -86,11 +86,11 @@ if "milestones" not in st.session_state:
     st.session_state["milestones"] = []
 
 # Header
-st.title("📚 Study Workspace")
+st.title(":material/auto_stories: Study Workspace")
 st.caption("Upload lectures, PDFs, presentations, audio/video, or spreadsheets (CSV/XLSX) to extract knowledge, study, or analyze data interactively.")
 
 if DEMO_MODE:
-    st.info("🧪 **Demo Mode Active** — Fast simulated processing and responses.")
+    st.info("**Demo Mode Active** — Fast simulated processing and responses.", icon=":material/science:")
 
 # ── Upload & Options Section ──────────────────────────────────────────────────
 st.subheader("1. Ingest Content")
@@ -121,7 +121,7 @@ with col_opts:
         help="Default is unchecked to save storage space. Transcripts, notes, datasets and vector embeddings are always preserved.",
     )
 
-process_btn = st.button("🚀 Process & Ingest Content", type="primary")
+process_btn = st.button("Process & Ingest Content", icon=":material/upload:", type="primary")
 
 # ── Processing Pipeline ───────────────────────────────────────────────────────
 if process_btn:
@@ -317,23 +317,23 @@ if process_btn:
 
             progress_bar.progress(100)
             status_text.empty()
-            st.success(f"🎉 Successfully ingested **{file_title}**! Added to your Library.")
+            st.success(f"Successfully ingested **{file_title}**! Added to your Library.", icon=":material/celebration:")
 
         except QuotaExceededError as qe:
-            st.error(f"⛔ Quota Limit: {qe}")
+            st.error(f"Quota Limit: {qe}", icon=":material/block:")
         except Exception as exc:
             logger.exception("Processing pipeline error: %s", exc)
-            st.error(f"❌ Ingestion Error: {exc}")
+            st.error(f"Ingestion Error: {exc}", icon=":material/error:")
 
 # ── Sandboxed Spreadsheet Q&A Section (when active file is a sheet) ───────────
 active_df = st.session_state.get("active_df")
 if active_df is not None:
     st.divider()
-    st.subheader(f"📊 Spreadsheet Analyst: {st.session_state.get('active_file_title', 'Dataset')}")
+    st.subheader(f":material/analytics: Spreadsheet Analyst: {st.session_state.get('active_file_title', 'Dataset')}")
     st.caption("Ask questions in natural language. The LLM writes Python/pandas code executed in an isolated, secure sandbox.")
 
     # Table preview expander
-    with st.expander(f"👁️ View Dataset Preview ({len(active_df)} rows, {len(active_df.columns)} columns)", expanded=False):
+    with st.expander(f":material/visibility: View Dataset Preview ({len(active_df)} rows, {len(active_df.columns)} columns)", expanded=False):
         st.dataframe(active_df.head(50), use_container_width=True)
 
     sheet_col1, sheet_col2 = st.columns([3, 1])
@@ -345,7 +345,7 @@ if active_df is not None:
         )
     with sheet_col2:
         st.write("") # spacing
-        run_sheet_btn = st.button("⚡ Run Data Query", type="primary", key="run_sheet_query")
+        run_sheet_btn = st.button("Run Data Query", icon=":material/bolt:", type="primary", key="run_sheet_query")
 
     if run_sheet_btn and sheet_query:
         with st.spinner("Analyzing data in sandboxed environment..."):
@@ -374,18 +374,18 @@ if active_df is not None:
                     st.code(qa_res["stdout"])
 
                 # Expandable code trace
-                with st.expander("🛠️ View Sandboxed Python Code"):
+                with st.expander(":material/build: View Sandboxed Python Code"):
                     st.code(qa_res["code"], language="python")
             else:
-                st.error(f"Execution Error: {qa_res['error']}")
-                with st.expander("🛠️ View Code"):
+                st.error(f"Execution Error: {qa_res['error']}", icon=":material/error:")
+                with st.expander(":material/build: View Code"):
                     st.code(qa_res["code"], language="python")
 
 # ── Study Outputs Display ─────────────────────────────────────────────────────
 if st.session_state.get("latest_summary") or st.session_state.get("active_chunks"):
     st.divider()
     active_title = st.session_state.get("active_file_title", "Document")
-    st.subheader(f"📖 Study Outputs: {active_title}")
+    st.subheader(f":material/menu_book: Study Outputs: {active_title}")
 
     # Ensure one-line summary exists
     if not st.session_state.get("one_line_summary") and st.session_state.get("active_chunks"):
@@ -395,11 +395,11 @@ if st.session_state.get("latest_summary") or st.session_state.get("active_chunks
     # 1. High-Impact Executive Summary Callout
     one_liner = st.session_state.get("one_line_summary")
     if one_liner:
-        st.info(f"🎯 **What This Content Is All About (Executive Overview):**\n\n> *\"{one_liner}\"*")
+        st.info(f"**What This Content Is All About (Executive Overview):**\n\n> *\"{one_liner}\"*", icon=":material/ads_click:")
 
     # 2. Source Media Player (Audio / Video) if media was uploaded
     if st.session_state.get("media_bytes"):
-        with st.expander("▶️ Source Media Player (Audio / Video)", expanded=False):
+        with st.expander(":material/play_circle: Source Media Player (Audio / Video)", expanded=False):
             m_fmt = st.session_state.get("media_format", "mp3")
             if m_fmt in ["mp4", "mkv", "webm"]:
                 st.video(st.session_state["media_bytes"], format=f"video/{m_fmt}")
@@ -410,10 +410,11 @@ if st.session_state.get("latest_summary") or st.session_state.get("active_chunks
     col_dl1, col_dl2, col_switch, col_btn = st.columns([1.2, 1.2, 1.6, 1])
     with col_dl1:
         st.download_button(
-            "📥 Download Notes (.md)",
+            "Download Notes (.md)",
             data=st.session_state.get("latest_summary", ""),
             file_name=f"{active_title}_notes.md",
             mime="text/markdown",
+            icon=":material/download:",
             use_container_width=True,
         )
     with col_dl2:
@@ -422,10 +423,11 @@ if st.session_state.get("latest_summary") or st.session_state.get("active_chunks
             for i, c in enumerate(st.session_state.get("active_chunks", []))
         ])
         st.download_button(
-            "📜 Export Transcript (.txt)",
+            "Export Transcript (.txt)",
             data=transcript_content,
             file_name=f"{active_title}_transcript.txt",
             mime="text/plain",
+            icon=":material/description:",
             use_container_width=True,
         )
     with col_switch:
@@ -436,18 +438,18 @@ if st.session_state.get("latest_summary") or st.session_state.get("active_chunks
             key="switch_study_view_select",
         )
     with col_btn:
-        if st.button("🔄 Generate View", use_container_width=True):
+        if st.button("Generate View", icon=":material/refresh:", use_container_width=True):
             with st.spinner(f"Generating {new_view}..."):
                 all_txt = "\n\n".join([c.get("content", "") for c in st.session_state.get("active_chunks", [])])
                 st.session_state["latest_summary"] = generate_summary(all_txt, kind=new_view, language=language)
                 st.rerun()
 
     out_tab1, out_tab2, out_tab3, out_tab4, out_tab5 = st.tabs([
-        "📝 Summary & Notes",
-        "🗂️ Flashcards",
-        "❓ Quiz",
-        "⏱️ 10% Interval Timeline",
-        "📜 Full Text / Transcripts",
+        ":material/description: Summary & Notes",
+        ":material/style: Flashcards",
+        ":material/help: Quiz",
+        ":material/timer: 10% Interval Timeline",
+        ":material/menu_book: Full Text / Transcripts",
     ])
 
     with out_tab1:
@@ -490,31 +492,31 @@ if st.session_state.get("latest_summary") or st.session_state.get("active_chunks
 
             tc = parsed_topic_cards[fc_idx]
             st.caption(f"Topic-Wised Revision Card · Card {fc_idx + 1} of {len(parsed_topic_cards)}")
-            st.info(f"### 🗂️ Topic: {tc['topic']}\n\n**📌 Concept & Definition:**\n{tc['definition']}")
-            with st.expander("💡 Reveal Core Principles, Mechanism & Takeaways", expanded=False):
+            st.info(f"### :material/style: Topic: {tc['topic']}\n\n**:material/push_pin: Concept & Definition:**\n{tc['definition']}")
+            with st.expander(":material/lightbulb: Reveal Core Principles, Mechanism & Takeaways", expanded=False):
                 if tc["mechanism"]:
-                    st.markdown(f"**⚙️ Mechanism & Core Principles:**\n{tc['mechanism']}")
+                    st.markdown(f"**:material/settings: Mechanism & Core Principles:**\n{tc['mechanism']}")
                 if tc["takeaway"]:
-                    st.markdown(f"**💡 Practical Application & Exam Note:**\n{tc['takeaway']}")
+                    st.markdown(f"**:material/lightbulb: Practical Application & Exam Note:**\n{tc['takeaway']}")
 
             c_prev, c_next, _ = st.columns([1, 1, 3])
             with c_prev:
-                if st.button("⬅️ Previous", disabled=(fc_idx == 0), key="fc_prev_btn"):
+                if st.button("Previous", icon=":material/arrow_back:", disabled=(fc_idx == 0), key="fc_prev_btn"):
                     st.session_state["flashcard_idx"] = max(0, fc_idx - 1)
                     st.rerun()
             with c_next:
-                if st.button("Next ➡️", disabled=(fc_idx == len(parsed_topic_cards) - 1), key="fc_next_btn"):
+                if st.button("Next", icon=":material/arrow_forward:", disabled=(fc_idx == len(parsed_topic_cards) - 1), key="fc_next_btn"):
                     st.session_state["flashcard_idx"] = min(len(parsed_topic_cards) - 1, fc_idx + 1)
                     st.rerun()
 
-            with st.expander("📋 View All Topic Cards in List Mode"):
+            with st.expander(":material/list_alt: View All Topic Cards in List Mode"):
                 for i, tc_item in enumerate(parsed_topic_cards, 1):
-                    st.markdown(f"### {i}. 🗂️ Topic: {tc_item['topic']}")
-                    st.markdown(f"**📌 Definition:** {tc_item['definition']}")
+                    st.markdown(f"### {i}. :material/style: Topic: {tc_item['topic']}")
+                    st.markdown(f"**:material/push_pin: Definition:** {tc_item['definition']}")
                     if tc_item["mechanism"]:
-                        st.markdown(f"**⚙️ Mechanism:** {tc_item['mechanism']}")
+                        st.markdown(f"**:material/settings: Mechanism:** {tc_item['mechanism']}")
                     if tc_item["takeaway"]:
-                        st.markdown(f"**💡 Takeaway:** {tc_item['takeaway']}")
+                        st.markdown(f"**:material/lightbulb: Takeaway:** {tc_item['takeaway']}")
                     st.divider()
 
         elif parsed_qa_cards:
@@ -524,21 +526,21 @@ if st.session_state.get("latest_summary") or st.session_state.get("active_chunks
                 st.session_state["flashcard_idx"] = 0
 
             st.caption(f"Interactive Flashcard Practicer · Card {fc_idx + 1} of {len(parsed_qa_cards)}")
-            st.info(f"### ❓ {parsed_qa_cards[fc_idx][0]}")
-            with st.expander("💡 Reveal Answer", expanded=False):
-                st.success(f"**Answer:** {parsed_qa_cards[fc_idx][1]}")
+            st.info(f"### :material/help: {parsed_qa_cards[fc_idx][0]}")
+            with st.expander(":material/lightbulb: Reveal Answer", expanded=False):
+                st.success(f"**Answer:** {parsed_qa_cards[fc_idx][1]}", icon=":material/check_circle:")
 
             c_prev, c_next, _ = st.columns([1, 1, 3])
             with c_prev:
-                if st.button("⬅️ Previous", disabled=(fc_idx == 0), key="fc_prev_btn"):
+                if st.button("Previous", icon=":material/arrow_back:", disabled=(fc_idx == 0), key="fc_prev_btn"):
                     st.session_state["flashcard_idx"] = max(0, fc_idx - 1)
                     st.rerun()
             with c_next:
-                if st.button("Next ➡️", disabled=(fc_idx == len(parsed_qa_cards) - 1), key="fc_next_btn"):
-                    st.session_state["flashcard_idx"] = min(len(parsed_qa_cards) - 1, fc_idx + 1)
+                if st.button("Next", icon=":material/arrow_forward:", disabled=(fc_idx == len(parsed_qa_cards) - 1), key="fc_next_btn"):
+                    st.session_state["flashcard_idx"] = min(len(parsed_topic_cards) - 1, fc_idx + 1)
                     st.rerun()
 
-            with st.expander("📋 View All Flashcards in List Mode"):
+            with st.expander(":material/list_alt: View All Flashcards in List Mode"):
                 for i, (q, a) in enumerate(parsed_qa_cards, 1):
                     st.markdown(f"**{i}. Question:** {q}\n\n**Answer:** {a}\n\n---")
         else:
@@ -548,7 +550,7 @@ if st.session_state.get("latest_summary") or st.session_state.get("active_chunks
         st.markdown(st.session_state.get("latest_quiz", "No quiz generated."))
 
     with out_tab4:
-        st.subheader("⏱️ 10% Interval Timeline & Spoken Milestones")
+        st.subheader(":material/timer: 10% Interval Timeline & Spoken Milestones")
         st.caption("Chronological breakdown across every 10% progression milestone, with exact spoken excerpts:")
         milestones = st.session_state.get("milestones", [])
         if milestones:
@@ -560,21 +562,21 @@ if st.session_state.get("latest_summary") or st.session_state.get("active_chunks
 
                 col_badge, col_prog = st.columns([1, 4])
                 with col_badge:
-                    st.markdown(f"#### 📍 `{ts}` ({pct})")
+                    st.markdown(f"#### :material/location_on: `{ts}` ({pct})")
                 with col_prog:
                     st.progress(pct_num / 100.0)
 
                 if spoken:
-                    st.markdown(f"**🗣️ Spoken Context at {pct} Milestone:**")
+                    st.markdown(f"**:material/record_voice_over: Spoken Context at {pct} Milestone:**")
                     st.info(f"\"{spoken}\"")
                 st.divider()
         else:
-            st.info("No interval milestones generated. Ingest a video/audio file or select 'Timeline' from the Switch Study View toolbar above.")
+            st.info("No interval milestones generated. Ingest a video/audio file or select 'Timeline' from the Switch Study View toolbar above.", icon=":material/info:")
 
     with out_tab5:
         st.caption("Extracted chunks with source anchors:")
         search_kw = st.text_input(
-            "🔍 Filter transcript / sections by keyword",
+            "Filter transcript / sections by keyword",
             placeholder="Type keyword to filter (e.g. Douglas, Moon, training)...",
             key="transcript_search_input",
         )
@@ -591,14 +593,14 @@ if st.session_state.get("latest_summary") or st.session_state.get("active_chunks
 
 # ── Interactive RAG Chat Section ──────────────────────────────────────────────
 st.divider()
-st.subheader("💬 Interactive RAG Assistant")
+st.subheader(":material/chat: Interactive RAG Assistant")
 st.caption("Ask questions with citations and verified evidence retrieval.")
 
 for msg in st.session_state["chat_messages"]:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
         if msg.get("sources"):
-            with st.expander("🔍 View Retrieved Sources"):
+            with st.expander(":material/search: View Retrieved Sources"):
                 for s in msg["sources"]:
                     st.markdown(f"**[{s['filename']} · {s['location']}]** (Score: `{s['score']}`)")
                     st.caption(s["content"])
@@ -663,7 +665,7 @@ if prompt := st.chat_input("Ask a question about this content..."):
 
             st.markdown(answer)
             if sources_data:
-                with st.expander("🔍 View Retrieved Sources"):
+                with st.expander(":material/search: View Retrieved Sources"):
                     for s in sources_data:
                         st.markdown(f"**[{s['filename']} · {s['location']}]** (Score: `{s['score']}`)")
                         st.caption(s["content"])

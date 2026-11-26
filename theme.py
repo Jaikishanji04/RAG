@@ -20,6 +20,34 @@ SHADOW_SUBTLE = "0 1px 2px rgba(41,37,36,0.06)"
 
 THEME_CSS = f"""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0');
+
+.mi {{
+    font-family: 'Material Symbols Rounded';
+    font-weight: normal;
+    font-style: normal;
+    font-size: 20px;
+    line-height: 1;
+    display: inline-block;
+    vertical-align: middle;
+    font-variation-settings: 'FILL' 0, 'wght' 400;
+}}
+
+.icon-chip {{
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: rgba(194, 65, 12, 0.12);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 0.7rem;
+}}
+.icon-chip .mi {{
+    font-family: 'Material Symbols Rounded';
+    font-size: 26px;
+    color: #C2410C;
+    font-variation-settings: 'FILL' 0, 'wght' 400;
+    line-height: 1;
+}}
+
 /* ── CSS Variables ── */
 :root {{
     --bg-page: {PAGE_BG};
@@ -278,6 +306,19 @@ button[data-baseweb="tab"][aria-selected="true"] span {{
     border-color: var(--primary);
     transform: translateY(-2px);
     box-shadow: var(--shadow);
+}}
+
+.card h4 {{
+    color: #292524 !important;
+    font-weight: 600 !important;
+    margin: 0 0 0.5rem 0 !important;
+}}
+
+.card p {{
+    color: #78716C !important;
+    font-size: 0.9rem !important;
+    line-height: 1.4 !important;
+    margin: 0 0 1rem 0 !important;
 }}
 
 .banner {{

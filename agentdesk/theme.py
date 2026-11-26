@@ -20,6 +20,34 @@ SHADOW_SUBTLE = "0 1px 2px rgba(41,37,36,0.06)"
 
 THEME_CSS = f"""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0');
+
+.mi {{
+    font-family: 'Material Symbols Rounded';
+    font-weight: normal;
+    font-style: normal;
+    font-size: 20px;
+    line-height: 1;
+    display: inline-block;
+    vertical-align: middle;
+    font-variation-settings: 'FILL' 0, 'wght' 400;
+}}
+
+.icon-chip {{
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: rgba(194, 65, 12, 0.12);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 0.7rem;
+}}
+.icon-chip .mi {{
+    font-family: 'Material Symbols Rounded';
+    font-size: 26px;
+    color: #C2410C;
+    font-variation-settings: 'FILL' 0, 'wght' 400;
+    line-height: 1;
+}}
+
 /* ── CSS Variables ── */
 :root {{
     --bg-page: {PAGE_BG};

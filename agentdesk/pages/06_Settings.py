@@ -12,7 +12,7 @@ from datetime import datetime
 
 import streamlit as st
 
-st.set_page_config(page_title="AgentDesk · Settings", page_icon="⚙️", layout="wide")
+st.set_page_config(page_title="AgentDesk · Settings", page_icon=":material/settings:", layout="wide")
 
 from theme import apply_theme
 from agentdesk.core.config import get_settings
@@ -25,8 +25,8 @@ _settings = get_settings()
 # Auth guard
 # ---------------------------------------------------------------------------
 if not st.session_state.get("user") and not _settings.demo_mode:
-    st.warning("⚠️ Please log in to view Settings.")
-    if st.button("🚀 One-Click Quick Login", type="primary"):
+    st.warning("Please log in to view Settings.", icon=":material/warning:")
+    if st.button("One-Click Quick Login", icon=":material/rocket_launch:", type="primary"):
         st.session_state["user"] = {"email": "admin@agentdesk.app", "id": "admin-user"}
         st.session_state["access_token"] = "admin-session"
         st.rerun()
@@ -48,17 +48,17 @@ user_jwt: str | None = st.session_state.get("access_token")
 # ---------------------------------------------------------------------------
 # Header
 # ---------------------------------------------------------------------------
-st.title("⚙️ Settings")
+st.title(":material/settings: Settings")
 st.caption("Manage your account, API tokens, usage quotas, and data.")
 
 if _settings.demo_mode:
-    st.info("🎭 **Demo Mode** — settings changes are not persisted.", icon="ℹ️")
+    st.info("**Demo Mode** — settings changes are not persisted.", icon=":material/theater_comedy:")
 
 # ---------------------------------------------------------------------------
 # Tabs
 # ---------------------------------------------------------------------------
 tab_account, tab_quota, tab_tokens, tab_data = st.tabs(
-    ["👤 Account", "📊 Usage Quota", "🔑 API Tokens", "🗂️ My Data"]
+    [":material/person: Account", ":material/analytics: Usage Quota", ":material/key: API Tokens", ":material/folder: My Data"]
 )
 
 # ==========================================================================
@@ -73,7 +73,7 @@ with tab_account:
         st.markdown(f"**Plan:** Free tier")
 
     with col_b:
-        st.markdown(f"**Demo mode:** {'✅ Active' if _settings.demo_mode else '❌ Inactive'}")
+        st.markdown(f"**Demo mode:** {':material/check_circle: Active' if _settings.demo_mode else ':material/cancel: Inactive'}")
         st.markdown(f"**LLM:** `Qwen/Qwen2.5-72B-Instruct` (HF Inference)")
         st.markdown(f"**Embeddings:** `BAAI/bge-m3` (1024 dim)")
 
@@ -86,29 +86,29 @@ with tab_account:
     )
     if st.button("Save display name", type="primary"):
         st.session_state["display_name"] = display_name
-        st.success("✅ Display name updated.")
+        st.success("Display name updated.", icon=":material/check_circle:")
 
     st.divider()
-    st.subheader("🔒 Change Password")
+    st.subheader(":material/lock: Change Password")
     if _settings.demo_mode:
-        st.warning("Password change is not available in demo mode.")
+        st.warning("Password change is not available in demo mode.", icon=":material/warning:")
     else:
         new_pw = st.text_input("New password", type="password")
         confirm_pw = st.text_input("Confirm new password", type="password")
         if st.button("Update password"):
             if new_pw != confirm_pw:
-                st.error("Passwords do not match.")
+                st.error("Passwords do not match.", icon=":material/error:")
             elif len(new_pw) < 8:
-                st.error("Password must be at least 8 characters.")
+                st.error("Password must be at least 8 characters.", icon=":material/error:")
             else:
                 # Would call Supabase auth.update_user() here
-                st.success("✅ Password updated successfully.")
+                st.success("Password updated successfully.", icon=":material/check_circle:")
 
 # ==========================================================================
 # Tab 2: Usage Quota
 # ==========================================================================
 with tab_quota:
-    st.subheader("📊 Monthly Usage")
+    st.subheader(":material/analytics: Monthly Usage")
 
     qm = QuotaManager(user_id)
     # Seed some demo usage so the meters aren't empty
@@ -127,7 +127,7 @@ with tab_quota:
 
     with col1:
         st.metric(
-            "🤖 LLM Calls",
+            ":material/smart_toy: LLM Calls",
             f"{usage.llm_calls_month} / {usage.llm_calls_limit}",
             delta=f"{usage.llm_pct:.1f}% used",
             delta_color="off",
@@ -136,7 +136,7 @@ with tab_quota:
 
     with col2:
         st.metric(
-            "📄 Pages Ingested",
+            ":material/description: Pages Ingested",
             f"{usage.pages_ingested_month} / {usage.pages_limit}",
             delta=f"{usage.pages_pct:.1f}% used",
             delta_color="off",
@@ -147,7 +147,7 @@ with tab_quota:
         storage_mb = usage.storage_bytes / (1024 * 1024)
         storage_limit_mb = usage.storage_limit_bytes / (1024 * 1024)
         st.metric(
-            "💾 Storage",
+            ":material/hard_drive: Storage",
             f"{storage_mb:.1f} MB / {storage_limit_mb:.0f} MB",
             delta=f"{usage.storage_pct:.1f}% used",
             delta_color="off",
@@ -158,11 +158,11 @@ with tab_quota:
     st.subheader("Usage Details")
 
     if usage.llm_pct > 80:
-        st.warning("⚠️ You are approaching your monthly LLM call limit.")
+        st.warning("You are approaching your monthly LLM call limit.", icon=":material/warning:")
     if usage.pages_pct > 80:
-        st.warning("⚠️ You are approaching your monthly page-ingestion limit.")
+        st.warning("You are approaching your monthly page-ingestion limit.", icon=":material/warning:")
     if usage.storage_pct > 80:
-        st.warning("⚠️ You are approaching your storage limit.")
+        st.warning("You are approaching your storage limit.", icon=":material/warning:")
 
     # Usage table
     st.table(
@@ -186,13 +186,13 @@ with tab_quota:
         }
     )
 
-    st.caption("🔄 Quotas reset on the 1st of each month.")
+    st.caption(":material/refresh: Quotas reset on the 1st of each month.")
 
 # ==========================================================================
 # Tab 3: API Tokens (BYOK)
 # ==========================================================================
 with tab_tokens:
-    st.subheader("🔑 Bring Your Own API Keys (BYOK)")
+    st.subheader(":material/key: Bring Your Own API Keys (BYOK)")
     st.markdown(
         "Override the shared server-side tokens with your own keys. "
         "Keys are stored encrypted (Fernet AES-128) and never logged."
@@ -202,21 +202,21 @@ with tab_tokens:
     from agentdesk.core.config import GROQ_API_KEY as _groq_key_current
     groq_active = bool(_groq_key_current and not _groq_key_current.startswith("placeholder"))
     if groq_active:
-        st.success("✅ **Groq API Key** is active — AI-powered answers are enabled!", icon="🚀")
+        st.success("**Groq API Key** is active — AI-powered answers are enabled!", icon=":material/rocket_launch:")
     else:
         st.warning(
-            "⚠️ **No Groq API Key configured.** The Agent and Study Workspace will use extractive "
+            "**No Groq API Key configured.** The Agent and Study Workspace will use extractive "
             "fallback responses instead of AI.\n\n"
-            "Get a **free** key at 👉 [console.groq.com](https://console.groq.com) "
+            "Get a **free** key at [console.groq.com](https://console.groq.com) :material/open_in_new: "
             "(no credit card required).",
-            icon="🔑",
+            icon=":material/key:",
         )
 
     st.divider()
 
     with st.form("byok_form"):
         byok_groq = st.text_input(
-            "🚀 Groq API Key (Recommended — Free)",
+            "Groq API Key (Recommended — Free)",
             value="",
             type="password",
             placeholder="gsk_…",
@@ -236,7 +236,7 @@ with tab_tokens:
             placeholder="GOCSPX-…",
             help="For Gmail / Google Calendar integration.",
         )
-        submitted = st.form_submit_button("💾 Save tokens", type="primary")
+        submitted = st.form_submit_button("Save tokens", icon=":material/save:", type="primary")
         if submitted:
             import pathlib, re as _re
             env_path = pathlib.Path("c:/Users/jaiki/OneDrive/Desktop/RAG/.env")
@@ -249,25 +249,25 @@ with tab_tokens:
                     else:
                         env_text += f"\nGROQ_API_KEY={byok_groq}\n"
                     env_path.write_text(env_text, encoding="utf-8")
-                    st.success("✅ Groq API key saved to .env — restart the app to activate AI features.")
+                    st.success("Groq API key saved to .env — restart the app to activate AI features.", icon=":material/check_circle:")
                 except Exception as exc:
-                    st.warning(f"Could not write to .env: {exc}. Set GROQ_API_KEY manually.")
+                    st.warning(f"Could not write to .env: {exc}. Set GROQ_API_KEY manually.", icon=":material/warning:")
             if byok_hf:
                 from agentdesk.core.security import encrypt
                 encrypted = encrypt(byok_hf)
                 st.session_state["byok_hf_encrypted"] = encrypted
-                st.success("✅ HuggingFace token saved (encrypted).")
+                st.success("HuggingFace token saved (encrypted).", icon=":material/check_circle:")
             if byok_google:
-                st.info("ℹ️ Google OAuth secret saved (session only in demo mode).")
+                st.info("Google OAuth secret saved (session only in demo mode).", icon=":material/info:")
 
     if st.session_state.get("byok_hf_encrypted"):
-        st.success("✅ Custom HF token is active for this session.")
-        if st.button("🗑️ Clear BYOK HF token"):
+        st.success("Custom HF token is active for this session.", icon=":material/check_circle:")
+        if st.button("Clear BYOK HF token", icon=":material/delete:"):
             del st.session_state["byok_hf_encrypted"]
             st.rerun()
 
     st.divider()
-    st.subheader("🔗 Connected Accounts")
+    st.subheader(":material/link: Connected Accounts")
     from agentdesk.data.accounts_repo import AccountsRepository as _AR
     _acc_repo = _AR(user_jwt if not _settings.demo_mode else None)
     _gmail_accounts = _acc_repo.get_user_accounts(user_id, provider="gmail")
@@ -278,30 +278,30 @@ with tab_tokens:
     with col_g:
         if gmail_connected:
             acc_email = _gmail_accounts[0].get("email", "unknown")
-            st.markdown(f"**Gmail:** 🟢 Connected as `{acc_email}`")
+            st.markdown(f"**Gmail:** :material/check_circle: Connected as `{acc_email}`")
             if st.button("Disconnect Gmail", key="settings_disconnect_gmail"):
                 _acc_repo.disconnect_account(_gmail_accounts[0]["id"], user_id)
                 st.rerun()
         else:
-            st.markdown("**Gmail:** ⚪ Not connected")
+            st.markdown("**Gmail:** :material/radio_button_unchecked: Not connected")
             st.caption("Go to Inbox Agent → Connect Gmail to link your account.")
     with col_c:
-        status = "🟢 Connected" if gcal_connected else "⚪ Not connected"
+        status = ":material/check_circle: Connected" if gcal_connected else ":material/radio_button_unchecked: Not connected"
         st.markdown(f"**Google Calendar:** {status}")
 
 # ==========================================================================
 # Tab 4: My Data
 # ==========================================================================
 with tab_data:
-    st.subheader("🗂️ Your Data")
+    st.subheader(":material/folder: Your Data")
     st.markdown(
         "Export or permanently delete all your AgentDesk data. "
         "Deletion is **irreversible**."
     )
 
     # --- Export ---
-    st.markdown("### 📥 Export My Data")
-    if st.button("Generate data export (JSON)", type="primary"):
+    st.markdown("### :material/download: Export My Data")
+    if st.button("Generate data export (JSON)", icon=":material/download:", type="primary"):
         from agentdesk.data.library_repo import LibraryRepository
         from agentdesk.data.deadlines_repo import DeadlinesRepository
 
@@ -345,23 +345,25 @@ with tab_data:
         buf.seek(0)
 
         st.download_button(
-            label="⬇️ Download agentdesk_export.zip",
+            label="Download agentdesk_export.zip",
             data=buf,
             file_name=f"agentdesk_export_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.zip",
             mime="application/zip",
+            icon=":material/folder_zip:",
         )
 
     st.divider()
 
     # --- Delete ---
-    st.markdown("### ⚠️ Delete All My Data")
+    st.markdown("### :material/warning: Delete All My Data")
     st.error(
         "**This will permanently delete:**\n"
         "- All your uploaded files and document chunks\n"
         "- All library summaries\n"
         "- All deadlines and calendar events\n"
         "- All connected account tokens\n\n"
-        "This action **cannot be undone**."
+        "This action **cannot be undone**.",
+        icon=":material/error:",
     )
 
     confirm_delete = st.checkbox(
@@ -373,8 +375,9 @@ with tab_data:
     )
 
     delete_btn = st.button(
-        "🗑️ Permanently Delete All My Data",
+        "Permanently Delete All My Data",
         type="primary",
+        icon=":material/delete:",
         disabled=not (confirm_delete and confirm_text == "DELETE MY DATA"),
     )
 
@@ -394,8 +397,8 @@ with tab_data:
                 for key in list(st.session_state.keys()):
                     del st.session_state[key]
 
-                st.success("✅ All your data has been permanently deleted.")
-                st.info("You will be redirected to the home page.")
+                st.success("All your data has been permanently deleted.", icon=":material/check_circle:")
+                st.info("You will be redirected to the home page.", icon=":material/info:")
                 st.rerun()
             except Exception as exc:
-                st.error(f"Deletion failed: {exc}")
+                st.error(f"Deletion failed: {exc}", icon=":material/error:")
