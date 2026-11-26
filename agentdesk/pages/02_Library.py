@@ -286,7 +286,7 @@ sort_key_map = {
 }
 
 
-def render_grid(source_filter: str | None = None):
+def render_grid(source_filter: str | None = None, grid_key: str = "all"):
     items = lib_repo.get_user_items(
         user_id=user_id,
         source_type=source_filter,
@@ -306,7 +306,7 @@ def render_grid(source_filter: str | None = None):
             """,
             unsafe_allow_html=True,
         )
-        if st.button("🚀 Upload your first file", type="primary"):
+        if st.button("🚀 Upload your first file", type="primary", key=f"upload_first_{grid_key}"):
             st.switch_page("pages/01_Study_Workspace.py")
         return
 
@@ -322,6 +322,7 @@ def render_grid(source_filter: str | None = None):
             file_name="AgentDesk_Library_Bundle.zip",
             mime="application/zip",
             help="Download all items in Markdown, Word, and PDF formats.",
+            key=f"dl_bundle_{grid_key}",
         )
 
     # 3-column Card Grid
@@ -374,13 +375,13 @@ def render_grid(source_filter: str | None = None):
 
 
 with tab_all:
-    render_grid(None)
+    render_grid(None, grid_key="all")
 
 with tab_video:
-    render_grid("video_audio")
+    render_grid("video_audio", grid_key="video")
 
 with tab_pdf:
-    render_grid("pdf_docs")
+    render_grid("pdf_docs", grid_key="pdf")
 
 with tab_sheets:
-    render_grid("sheets")
+    render_grid("sheets", grid_key="sheets")
