@@ -48,16 +48,22 @@ if "code" in query_params:
                 code_verifier=st.session_state.get("oauth_code_verifier"),
             )
             gmail_email = token_data.get("email", "connected-account@gmail.com")
+            gmail_name = token_data.get("name")
+            gmail_pic = token_data.get("picture")
 
-            # If user was logged out (e.g. server restart or new tab), automatically establish session
-            if not st.session_state.get("user"):
-                st.session_state["user"] = {"email": gmail_email, "id": "admin-user"}
-                st.session_state["access_token"] = "admin-session"
+            from agentdesk.core.auth import get_or_create_supabase_user
+            synced_user = get_or_create_supabase_user(gmail_email, name=gmail_name)
+            user_id = synced_user["id"]
 
-            user = st.session_state["user"]
-            user_id = user.get("id", "admin-user") if isinstance(user, dict) else getattr(user, "id", "admin-user")
-            user_jwt = st.session_state.get("access_token")
-            accounts_repo = AccountsRepository(user_jwt)
+            st.session_state["user"] = {
+                "id": user_id,
+                "email": gmail_email,
+                "name": gmail_name or synced_user.get("name"),
+                "picture": gmail_pic,
+            }
+            st.session_state["access_token"] = "google-authenticated"
+
+            accounts_repo = AccountsRepository(None)
 
             if token_data.get("refresh_token"):
                 accounts_repo.save_account(
@@ -67,7 +73,7 @@ if "code" in query_params:
                     refresh_token=token_data["refresh_token"],
                     scopes=token_data.get("scopes", []),
                 )
-                st.success(f"🎉 Successfully connected Gmail account: {gmail_email}!")
+                st.success(f"🎉 Successfully signed in with Google: {gmail_email}!")
             else:
                 st.warning("⚠️ Connected without refresh token. You may need to reconnect if token expires.")
             # Clear query params and refresh

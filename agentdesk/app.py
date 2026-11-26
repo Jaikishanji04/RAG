@@ -66,6 +66,51 @@ if "access_token" not in st.session_state:
 if "auth_error" not in st.session_state:
     st.session_state["auth_error"] = None
 
+# ── Handle OAuth Callback if returning from Google ───────────────────────────
+query_params = st.query_params
+if "code" in query_params:
+    auth_code = query_params["code"]
+    state = query_params.get("state")
+    with st.spinner("Signing in with Google..."):
+        try:
+            from agentdesk.mail.gmail import exchange_code_for_tokens
+            from agentdesk.core.auth import get_or_create_supabase_user
+            from agentdesk.data.accounts_repo import AccountsRepository
+
+            token_data = exchange_code_for_tokens(
+                auth_code,
+                state,
+                code_verifier=st.session_state.get("oauth_code_verifier"),
+            )
+            gmail_email = token_data.get("email", "")
+            gmail_name = token_data.get("name")
+            gmail_pic = token_data.get("picture")
+
+            synced_user = get_or_create_supabase_user(gmail_email, name=gmail_name)
+            user_id = synced_user["id"]
+
+            st.session_state["user"] = {
+                "id": user_id,
+                "email": gmail_email,
+                "name": gmail_name or synced_user.get("name"),
+                "picture": gmail_pic,
+            }
+            st.session_state["access_token"] = "google-authenticated"
+
+            if token_data.get("refresh_token"):
+                AccountsRepository(None).save_account(
+                    user_id=user_id,
+                    provider="gmail",
+                    email=gmail_email,
+                    refresh_token=token_data["refresh_token"],
+                    scopes=token_data.get("scopes", []),
+                )
+            st.query_params.clear()
+            st.rerun()
+        except Exception as exc:
+            st.session_state["auth_error"] = f"Google Sign-In failed: {exc}"
+            st.query_params.clear()
+
 
 # ── Supabase Auth helper ─────────────────────────────────────────────────────
 def _get_supabase():
@@ -162,6 +207,17 @@ def _auth_ui():
         if st.session_state.get("auth_error"):
             st.error(st.session_state["auth_error"])
 
+        # ── 1-Click Sign in with Google ──────────────────────────────────────
+        from agentdesk.core.config import GOOGLE_OAUTH_CLIENT_ID
+        from agentdesk.mail.gmail import get_gmail_auth_url
+        if GOOGLE_OAUTH_CLIENT_ID and not GOOGLE_OAUTH_CLIENT_ID.startswith("13518186674-placeholder"):
+            try:
+                auth_url, auth_state = get_gmail_auth_url()
+                st.session_state["oauth_state"] = auth_state
+                st.link_button("🌐 Continue with Google", auth_url, use_container_width=True, type="primary")
+            except Exception as e:
+                st.button("🌐 Continue with Google", disabled=True, help=f"Google OAuth: {e}")
+
         # Guest login button
         if DEMO_MODE:
             st.info("🧪 Demo Mode — using simulated data, no real API calls.")
@@ -172,7 +228,7 @@ def _auth_ui():
             st.session_state["auth_error"] = None
             st.rerun()
 
-        st.markdown('<div class="divider-text">— or use your account —</div>', unsafe_allow_html=True)
+        st.markdown('<div class="divider-text">— or use email & password —</div>', unsafe_allow_html=True)
 
         tab_login, tab_signup = st.tabs(["🔑 Log in", "✨ Sign up"])
 
@@ -214,12 +270,24 @@ def _logged_in_sidebar():
         user.get("email", "User") if isinstance(user, dict)
         else getattr(user, "email", "User")
     )
+    name_display = (
+        user.get("name", "") if isinstance(user, dict)
+        else getattr(user, "name", "")
+    )
+    pic_display = (
+        user.get("picture") if isinstance(user, dict)
+        else getattr(user, "picture", None)
+    )
     is_guest = "demo-user" in str(
         user.get("id", "") if isinstance(user, dict) else getattr(user, "id", "")
     )
 
     with st.sidebar:
-        st.markdown(f"**👤 {email_display}**")
+        if pic_display:
+            st.image(pic_display, width=54)
+        if name_display:
+            st.markdown(f"**{name_display}**")
+        st.markdown(f"`{email_display}`")
         if is_guest:
             st.caption("🎭 Guest mode — data is session-only")
         else:

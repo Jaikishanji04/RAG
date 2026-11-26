@@ -76,11 +76,13 @@ def exchange_code_for_tokens(code: str, state: str | None = None, code_verifier:
     flow.fetch_token(code=code)
     creds = flow.credentials
 
-    # Fetch user email using userinfo
+    # Fetch user info using userinfo
     from googleapiclient.discovery import build
     oauth2_service = build("oauth2", "v2", credentials=creds)
     user_info = oauth2_service.userinfo().get().execute()
     email = user_info.get("email", "")
+    name = user_info.get("name", "")
+    picture = user_info.get("picture", "")
 
     return {
         "access_token": creds.token,
@@ -90,6 +92,8 @@ def exchange_code_for_tokens(code: str, state: str | None = None, code_verifier:
         "client_secret": creds.client_secret,
         "scopes": list(creds.scopes or []),
         "email": email,
+        "name": name,
+        "picture": picture,
     }
 
 
