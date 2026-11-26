@@ -587,12 +587,7 @@ if st.session_state.get("latest_summary") or st.session_state.get("active_chunks
             loc = c.get("metadata", {}).get("location", f"Chunk {c.get('chunk_index')}")
             st.markdown(f"**`{loc}`**")
             st.markdown(f"> {c.get('content')}")
-            st.caption(f"Showing {len(chunks_to_show)} matching sections:")
-
-        for c in chunks_to_show:
-            loc = c.get("metadata", {}).get("location", f"Chunk {c.get('chunk_index')}")
-            st.markdown(f"**`{loc}`**")
-            st.markdown(f"> {c.get('content')}")
+            st.divider()
 
 # ── Interactive RAG Chat Section ──────────────────────────────────────────────
 st.divider()

@@ -1,22 +1,22 @@
-"""theme.py — Light theme with teal accent for AgentDesk."""
+"""theme.py — Warm light theme with terracotta accent for AgentDesk."""
 from __future__ import annotations
 
 import streamlit as st
 
 # ── Palette Definitions ────────────────────────────────────────────────────────
-PAGE_BG = "#F8FAFC"
+PAGE_BG = "#FAF7F2"
 SURFACE = "#FFFFFF"
-BORDER = "#E2E8F0"
-PRIMARY_ACCENT = "#0D9488"
-ACCENT_HOVER = "#0F766E"
-ACCENT_SOFT = "rgba(13, 148, 136, 0.12)"
-TEXT = "#0F172A"
-MUTED_TEXT = "#64748B"
+BORDER = "#EAE2D6"
+PRIMARY_ACCENT = "#C2410C"
+ACCENT_HOVER = "#9A3412"
+ACCENT_SOFT = "rgba(194,65,12,0.12)"
+TEXT = "#292524"
+MUTED_TEXT = "#78716C"
 BTN_TEXT = "#FFFFFF"
 SUCCESS = "#16A34A"
 WARNING = "#D97706"
 ERROR = "#DC2626"
-SHADOW_SUBTLE = "0 1px 2px rgba(15, 23, 42, 0.06)"
+SHADOW_SUBTLE = "0 1px 2px rgba(41,37,36,0.06)"
 
 THEME_CSS = f"""
 <style>
@@ -66,7 +66,7 @@ p, span, label, div {{
     color: var(--text);
 }}
 
-/* ── Sidebar (White surface, 1px right border, muted nav, soft teal active) ── */
+/* ── Sidebar (White surface, 1px right border, muted nav, soft terracotta active) ── */
 [data-testid="stSidebar"],
 section[data-testid="stSidebar"],
 [data-testid="stSidebar"] > div:first-child {{
@@ -140,7 +140,7 @@ section[data-testid="stSidebar"],
     font-weight: 600 !important;
 }}
 
-/* ── Buttons (Teal background, white text, no border, 10px radius, 600 weight, darker on hover) ── */
+/* ── Buttons (Terracotta background, white text, no border, 10px radius, 600 weight, darker on hover) ── */
 .stButton > button,
 .stFormSubmitButton > button,
 .stDownloadButton > button,
@@ -197,7 +197,7 @@ div[data-testid="stButton"] > button * {{
     color: var(--text-muted) !important;
 }}
 
-/* ── Inputs (White background, 1px #E2E8F0 border, 10px radius, teal focus) ── */
+/* ── Inputs (White background, 1px #EAE2D6 border, 10px radius, terracotta focus) ── */
 div[data-baseweb="input"],
 div[data-baseweb="base-input"],
 div[data-baseweb="textarea"],
@@ -237,7 +237,7 @@ div[data-baseweb="textarea"] textarea {{
     border-color: var(--primary) !important;
 }}
 
-/* ── Tabs (Active tab teal text with a teal underline) ── */
+/* ── Tabs (Active tab terracotta text with a terracotta underline) ── */
 button[data-baseweb="tab"] {{
     color: var(--text-muted) !important;
     font-weight: 500 !important;
@@ -308,7 +308,7 @@ button[data-baseweb="tab"][aria-selected="true"] span {{
     display: inline-block;
     background: var(--primary-soft);
     color: var(--primary);
-    border: 1px solid rgba(13, 148, 136, 0.25);
+    border: 1px solid rgba(194,65,12,0.25);
     border-radius: 999px;
     padding: 0.2rem 0.75rem;
     font-size: 0.8rem;
@@ -367,7 +367,7 @@ hr {{
 
 
 def apply_theme() -> None:
-    """Inject the light theme with teal accent CSS into the Streamlit app."""
+    """Inject the warm light theme with terracotta accent CSS into the Streamlit app."""
     st.markdown(THEME_CSS, unsafe_allow_html=True)
 
 

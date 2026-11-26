@@ -244,29 +244,88 @@ def _extractive_study_output(full_text: str, kind: str = "detailed", language: s
         return "### 📖 Glossary & Key Definitions\n\n" + "\n".join(glossary_items)
 
     elif kind_key in ["flashcards"]:
+        # Group sentences into topic clusters by keyword overlap
         cards = []
+        # Collect the top unique key terms from the content
+        top_terms = sorted(freq.items(), key=lambda x: x[1], reverse=True)
+        key_terms = [t for t, _ in top_terms if len(t) > 4][:20]
+
+        # Pair each top-scored sentence with a key term heading
         for i, s in enumerate(top_sentences[:8], 1):
-            m = re.match(r'^([A-Z][A-Za-z0-9\s]{2,25})\b', s)
-            term = m.group(1).strip() if m else f"Core Topic {i}"
+            # Find the highest-frequency word in this sentence as the topic
+            sw = re.findall(r'\b[A-Za-z0-9_-]+\b', s.lower())
+            best_term = max(sw, key=lambda w: freq.get(w, 0)) if sw else ""
+            # Find a full capitalized term from key_terms that contains this word
+            topic_match = next(
+                (t for t in key_terms if best_term and best_term in t.lower()),
+                None
+            )
+            # Fallback: extract leading capitalized phrase from sentence
+            if not topic_match:
+                cap_m = re.match(r'^([A-Z][A-Za-z0-9\s]{2,30})\b', s)
+                topic_match = cap_m.group(1).strip() if cap_m else f"Core Topic {i}"
+
+            # Find a definition sentence from real content
+            def_sentences = [d for d in definitions if any(
+                w in d.lower() for w in re.findall(r'\b[A-Za-z0-9_-]+\b', s.lower()) if len(w) > 4
+            )]
+            mechanism_text = def_sentences[0] if def_sentences else s
+
+            # Pull related application from a different ranked sentence
+            app_idx = min(i + 3, len(top_sentences) - 1)
+            app_text = top_sentences[app_idx] if app_idx < len(top_sentences) else s
+
             cards.append(
-                f"**Topic**: {term}\n"
+                f"**Topic**: {topic_match.title()}\n"
                 f"**Key Concept & Definition**: {s}\n"
-                f"**Core Mechanism & Principles**: Key principles and assertions extracted directly from the lecture material.\n"
-                f"**Practical Application & Takeaway**: High-yield study point for active recall and exam preparation.\n"
+                f"**Core Mechanism & Principles**: {mechanism_text}\n"
+                f"**Practical Application & Takeaway**: {app_text}\n"
                 f"---"
             )
         return "\n\n".join(cards)
 
     elif kind_key in ["quiz"]:
+        # Build genuine questions from actual content by varying stems and options
         quiz_items = []
+        # Collect distinct key terms per sentence for distractors
+        top_terms_per_sent = []
+        for s in top_sentences[:8]:
+            sw = [w for w in re.findall(r'\b[A-Za-z][A-Za-z0-9_-]+\b', s) if len(w) > 4 and w.lower() not in stopwords]
+            top_terms_per_sent.append(sw)
+
+        question_stems = [
+            "According to the material, which of the following best describes {}?",
+            "What is the primary significance of {} as discussed in the content?",
+            "Which statement most accurately explains {} based on the source material?",
+            "How does the content characterize {}?",
+            "Which of the following conclusions about {} is best supported by the material?",
+        ]
+
         for i, s in enumerate(top_sentences[:5], 1):
+            # Extract subject of question from the sentence's most prominent term
+            terms = top_terms_per_sent[i - 1] if i - 1 < len(top_terms_per_sent) else []
+            subject = terms[0] if terms else "this core concept"
+
+            stem_template = question_stems[(i - 1) % len(question_stems)]
+            question_text = stem_template.format(subject)
+
+            # Option A is the correct paraphrase from the text
+            correct_opt = s[:130].rstrip(",;") + ("…" if len(s) > 130 else "")
+
+            # Distractors from other high-scored sentences
+            dist_pool = [t for j, t in enumerate(top_sentences) if j != i - 1]
+            opt_b = dist_pool[0][:100].rstrip(",;") + "…" if len(dist_pool) > 0 else "An unrelated secondary finding from outside the scope of this material."
+            opt_c = dist_pool[1][:100].rstrip(",;") + "…" if len(dist_pool) > 1 else "A common misconception that is explicitly refuted by the author."
+            opt_d_terms = top_terms_per_sent[(i) % len(top_terms_per_sent)] if top_terms_per_sent else []
+            opt_d = f"A theoretical edge case involving {opt_d_terms[0] if opt_d_terms else 'an unrelated concept'} not supported by the main discussion."
+
             quiz_items.append(
-                f"**Question {i}**: What key principle is established regarding the following finding: *\"{s[:90]}...\"*?\n\n"
-                f"- **A)** It represents a primary operating principle or verified assertion in the lecture material.\n"
-                f"- **B)** It is an experimental anomaly that has been superseded by alternative theories.\n"
-                f"- **C)** It applies only under isolated edge cases not covered in the primary curriculum.\n"
-                f"- **D)** It is a common misconception explicitly refuted in the discussion.\n\n"
-                f"*Correct Answer*: **A** — *Detailed Explanation*: The lecture material explicitly confirms: \"{s}\"\n"
+                f"**Question {i}**: {question_text}\n\n"
+                f"- **A)** {correct_opt}\n"
+                f"- **B)** {opt_b}\n"
+                f"- **C)** {opt_c}\n"
+                f"- **D)** {opt_d}\n\n"
+                f"*Correct Answer*: **A** — *Explanation*: The source text directly states: \"{s[:180]}\"\n"
             )
         return "### ❓ Multiple-Choice Study Quiz\n\n" + "\n\n".join(quiz_items)
 
