@@ -16,6 +16,14 @@ logger = get_logger(__name__)
 _IN_MEMORY_ACCOUNTS: dict[str, list[dict[str, Any]]] = {}
 
 
+def _is_valid_uuid(val: str) -> bool:
+    try:
+        uuid.UUID(str(val))
+        return True
+    except ValueError:
+        return False
+
+
 class AccountsRepository:
     """Manages connected OAuth accounts (Gmail, Outlook) with encrypted refresh tokens."""
 
@@ -72,7 +80,7 @@ class AccountsRepository:
         """List active accounts for user_id (without decrypting tokens)."""
         accounts: list[dict[str, Any]] = []
 
-        if self.client and not DEMO_MODE:
+        if self.client and not DEMO_MODE and _is_valid_uuid(user_id):
             try:
                 q = self.client.table("accounts").select("id, user_id, provider, email, scopes, is_active, created_at").eq("user_id", user_id).eq("is_active", True)
                 if provider:

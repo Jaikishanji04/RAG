@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import base64
+import json
+import os
+import tempfile
 from typing import Any
 
 from google.oauth2.credentials import Credentials
@@ -29,6 +32,42 @@ GMAIL_READONLY_SCOPES = [
 
 # Cache verifiers by state so token exchange restores matching PKCE verifier across redirects
 _OAUTH_CODE_VERIFIERS: dict[str, str] = {}
+_VERIFIER_STORE_PATH = os.path.join(tempfile.gettempdir(), "agentdesk_oauth_verifiers.json")
+
+
+def _save_verifier(state: str, verifier: str) -> None:
+    _OAUTH_CODE_VERIFIERS[state] = verifier
+    try:
+        data: dict[str, str] = {}
+        if os.path.exists(_VERIFIER_STORE_PATH):
+            with open(_VERIFIER_STORE_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        data[state] = verifier
+        # Keep only last 20 states
+        if len(data) > 20:
+            keys = list(data.keys())[-20:]
+            data = {k: data[k] for k in keys}
+        with open(_VERIFIER_STORE_PATH, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+    except Exception:
+        pass
+
+
+def _pop_verifier(state: str) -> str | None:
+    val = _OAUTH_CODE_VERIFIERS.pop(state, None)
+    if val:
+        return val
+    try:
+        if os.path.exists(_VERIFIER_STORE_PATH):
+            with open(_VERIFIER_STORE_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            val = data.pop(state, None)
+            with open(_VERIFIER_STORE_PATH, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+            return val
+    except Exception:
+        pass
+    return None
 
 
 def get_gmail_oauth_flow(state: str | None = None) -> Flow:
@@ -63,14 +102,14 @@ def get_gmail_auth_url(state: str | None = None) -> tuple[str, str]:
         prompt="consent", # Force refresh_token on consent
     )
     if flow.code_verifier and returned_state:
-        _OAUTH_CODE_VERIFIERS[returned_state] = flow.code_verifier
+        _save_verifier(returned_state, flow.code_verifier)
     return auth_url, returned_state
 
 
 def exchange_code_for_tokens(code: str, state: str | None = None, code_verifier: str | None = None) -> dict[str, Any]:
     """Exchange OAuth authorization code for access and refresh tokens."""
     flow = get_gmail_oauth_flow(state=state)
-    verifier = code_verifier or (state and _OAUTH_CODE_VERIFIERS.pop(state, None))
+    verifier = code_verifier or (state and _pop_verifier(state))
     if verifier:
         flow.code_verifier = verifier
     flow.fetch_token(code=code)
