@@ -242,13 +242,20 @@ if process_btn:
                 c["embedding"] = emb
 
             # 5. Summarization & Study Output Generation
-            status_text.text(f"Generating {summary_type} & executive summary...")
+            status_text.text(f"Generating {summary_type}, flashcards & quiz in parallel...")
             progress_bar.progress(85)
             full_text = "\n\n".join(chunk_texts)
-            one_line_summary = generate_one_line_summary(full_text, title=file_title)
-            primary_summary = generate_summary(full_text, kind=summary_type, language=language)
-            flashcards = generate_summary(full_text, kind="flashcards", language=language)
-            quiz = generate_summary(full_text, kind="quiz", language=language)
+            import concurrent.futures
+            with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+                future_oneline = executor.submit(generate_one_line_summary, full_text, title=file_title)
+                future_primary = executor.submit(generate_summary, full_text, kind=summary_type, language=language)
+                future_fc = executor.submit(generate_summary, full_text, kind="flashcards", language=language)
+                future_quiz = executor.submit(generate_summary, full_text, kind="quiz", language=language)
+
+                one_line_summary = future_oneline.result()
+                primary_summary = future_primary.result()
+                flashcards = future_fc.result()
+                quiz = future_quiz.result()
 
             # 6. Storage & Database Persistence
             status_text.text("Saving knowledge, summaries, and embeddings to Library...")
