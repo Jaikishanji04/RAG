@@ -13,6 +13,7 @@ from agentdesk.core.logging import get_logger
 from agentdesk.data.accounts_repo import AccountsRepository
 from agentdesk.mail.base import MailProvider
 from agentdesk.mail.digest import (
+    analyze_email,
     generate_daily_digest,
     generate_mail_summary,
     save_digest_to_library,
@@ -207,24 +208,63 @@ if (run_search or quick_prompt) and effective_query:
         st.info("No matching emails found for this query.")
         st.caption("💡 Tip: Try queries like `'all mails'`, `'show unread mails'`, or searching by sender or keyword (e.g. `'Google'` or `'security'`).")
     else:
-        # Check if user requested a full digest
-        if "digest" in effective_query.lower() or "summary" in effective_query.lower():
+    else:
+        with st.spinner("Analyzing emails & generating executive insights with AI..."):
             digest_data = generate_daily_digest(messages)
-            st.markdown(digest_data["content"])
+
+        tab_digest, tab_cards = st.tabs([
+            "📊 Executive AI Digest & Action Center",
+            f"📩 Analyzed Email Cards & Reply Studio ({len(messages)})",
+        ])
+
+        with tab_digest:
+            # Metric badges
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("Emails Analyzed", digest_data.get("count", len(messages)))
+            m2.metric("🔴 Urgent / Deadlines", digest_data.get("urgent_count", 0))
+            m3.metric("🟡 Action Required", digest_data.get("action_count", 0))
+            m4.metric("🟢 FYI / Updates", digest_data.get("fyi_count", 0))
+
+            st.divider()
+            st.markdown(digest_data.get("content", ""))
 
             # Save Digest to Library button
-            if st.button("📥 Save this Digest to Library", type="primary"):
+            if st.button("📥 Save this Digest to Library", type="primary", key="save_digest_btn"):
                 saved_item = save_digest_to_library(digest_data, user_id, user_jwt)
                 st.success(f"✅ Saved digest to your Library as **{saved_item.get('title')}**!")
-        else:
-            st.caption(f"Found **{len(messages)}** message(s):")
+
+        with tab_cards:
+            analyzed_list = digest_data.get("analyzed_emails", [])
+            analyzed_by_id = {item.get("id"): item for item in analyzed_list if item.get("id")}
+
+            st.caption(f"Showing **{len(messages)}** message(s) with actionable intelligence and response drafts:")
             for m in messages:
+                analysis = analyzed_by_id.get(m.id) or analyze_email(m)
                 badge = "🔴 Unread" if m.is_unread else "⚪ Read"
                 att_badge = "📎 Has attachment" if m.has_attachments else ""
+                cat_badge = analysis.get("category", "🟢 FYI / Updates")
 
-                with st.expander(f"{badge} | **{m.subject}** — From: `{m.sender}` ({m.date[:10]})", expanded=False):
-                    summary_line = generate_mail_summary(m)
-                    st.markdown(f"**⚡ One-Liner Summary:** {summary_line}")
+                with st.expander(f"{badge} | **[{cat_badge}]** **{m.subject}** — From: `{analysis.get('clean_sender', m.sender)}` ({m.date[:10]})", expanded=False):
+                    st.markdown(f"**⚡ Executive Takeaway:** {analysis.get('summary', m.snippet)}")
+
+                    if analysis.get("deadline"):
+                        st.warning(f"⏰ **Deadline Detected:** {analysis['deadline']}")
+
+                    actions = analysis.get("action_items", [])
+                    if actions:
+                        st.markdown("**🎯 Action Items Required:**")
+                        for act in actions:
+                            st.markdown(f"- [ ] {act}")
+
+                    key_points = analysis.get("key_points", [])
+                    if key_points and key_points != [analysis.get("summary")]:
+                        st.markdown("**💡 Key Highlights:**")
+                        for kp in key_points:
+                            st.markdown(f"- {kp}")
+
+                    st.markdown("**✍️ Contextual Quick Reply Draft:**")
+                    st.code(analysis.get("suggested_reply", ""), language="text")
+
                     if att_badge:
                         st.caption(att_badge)
                     st.divider()
