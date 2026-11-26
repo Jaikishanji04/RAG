@@ -208,7 +208,6 @@ if (run_search or quick_prompt) and effective_query:
         st.info("No matching emails found for this query.")
         st.caption("💡 Tip: Try queries like `'all mails'`, `'show unread mails'`, or searching by sender or keyword (e.g. `'Google'` or `'security'`).")
     else:
-    else:
         with st.spinner("Analyzing emails & generating executive insights with AI..."):
             digest_data = generate_daily_digest(messages)
 
