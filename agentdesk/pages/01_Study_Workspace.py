@@ -448,27 +448,47 @@ if st.session_state.get("latest_summary") or st.session_state.get("active_chunks
 
     with out_tab2:
         raw_fc = st.session_state.get("latest_flashcards", "")
-        # Parse into structured cards
-        fc_cards: list[tuple[str, str]] = []
+        # Parse into topic cards or structured Q&A cards
+        parsed_topic_cards: list[dict[str, str]] = []
+        parsed_qa_cards: list[tuple[str, str]] = []
+
         for card_raw in raw_fc.split("---"):
             card_clean = card_raw.strip()
             if not card_clean:
                 continue
-            q_match = re.search(r"\*\*Q\*\*:\s*(.+?)(?=\*\*A\*\*|$)", card_clean, re.DOTALL)
-            a_match = re.search(r"\*\*A\*\*:\s*(.+)", card_clean, re.DOTALL)
-            if q_match and a_match:
-                fc_cards.append((q_match.group(1).strip(), a_match.group(1).strip()))
 
-        if fc_cards:
+            if "**Topic**:" in card_clean:
+                top_m = re.search(r"\*\*Topic\*\*:\s*(.+?)(?=\*\*|$)", card_clean)
+                def_m = re.search(r"\*\*Key Concept & Definition\*\*:\s*(.+?)(?=\*\*|$)", card_clean, re.DOTALL)
+                mech_m = re.search(r"\*\*Core Mechanism & Principles\*\*:\s*(.+?)(?=\*\*|$)", card_clean, re.DOTALL)
+                take_m = re.search(r"\*\*Practical Application & Takeaway\*\*:\s*(.+)", card_clean, re.DOTALL)
+
+                parsed_topic_cards.append({
+                    "topic": top_m.group(1).strip() if top_m else "Core Concept",
+                    "definition": def_m.group(1).strip() if def_m else card_clean,
+                    "mechanism": mech_m.group(1).strip() if mech_m else "",
+                    "takeaway": take_m.group(1).strip() if take_m else "",
+                })
+            else:
+                q_match = re.search(r"\*\*Q\*\*:\s*(.+?)(?=\*\*A\*\*|$)", card_clean, re.DOTALL)
+                a_match = re.search(r"\*\*A\*\*:\s*(.+)", card_clean, re.DOTALL)
+                if q_match and a_match:
+                    parsed_qa_cards.append((q_match.group(1).strip(), a_match.group(1).strip()))
+
+        if parsed_topic_cards:
             fc_idx = st.session_state.get("flashcard_idx", 0)
-            if fc_idx >= len(fc_cards):
+            if fc_idx >= len(parsed_topic_cards):
                 fc_idx = 0
                 st.session_state["flashcard_idx"] = 0
 
-            st.caption(f"Interactive Flashcard Practicer · Card {fc_idx + 1} of {len(fc_cards)}")
-            st.info(f"### ❓ {fc_cards[fc_idx][0]}")
-            with st.expander("💡 Reveal Answer", expanded=False):
-                st.success(f"**Answer:** {fc_cards[fc_idx][1]}")
+            tc = parsed_topic_cards[fc_idx]
+            st.caption(f"Topic-Wised Revision Card · Card {fc_idx + 1} of {len(parsed_topic_cards)}")
+            st.info(f"### 🗂️ Topic: {tc['topic']}\n\n**📌 Concept & Definition:**\n{tc['definition']}")
+            with st.expander("💡 Reveal Core Principles, Mechanism & Takeaways", expanded=False):
+                if tc["mechanism"]:
+                    st.markdown(f"**⚙️ Mechanism & Core Principles:**\n{tc['mechanism']}")
+                if tc["takeaway"]:
+                    st.markdown(f"**💡 Practical Application & Exam Note:**\n{tc['takeaway']}")
 
             c_prev, c_next, _ = st.columns([1, 1, 3])
             with c_prev:
@@ -476,12 +496,43 @@ if st.session_state.get("latest_summary") or st.session_state.get("active_chunks
                     st.session_state["flashcard_idx"] = max(0, fc_idx - 1)
                     st.rerun()
             with c_next:
-                if st.button("Next ➡️", disabled=(fc_idx == len(fc_cards) - 1), key="fc_next_btn"):
-                    st.session_state["flashcard_idx"] = min(len(fc_cards) - 1, fc_idx + 1)
+                if st.button("Next ➡️", disabled=(fc_idx == len(parsed_topic_cards) - 1), key="fc_next_btn"):
+                    st.session_state["flashcard_idx"] = min(len(parsed_topic_cards) - 1, fc_idx + 1)
+                    st.rerun()
+
+            with st.expander("📋 View All Topic Cards in List Mode"):
+                for i, tc_item in enumerate(parsed_topic_cards, 1):
+                    st.markdown(f"### {i}. 🗂️ Topic: {tc_item['topic']}")
+                    st.markdown(f"**📌 Definition:** {tc_item['definition']}")
+                    if tc_item["mechanism"]:
+                        st.markdown(f"**⚙️ Mechanism:** {tc_item['mechanism']}")
+                    if tc_item["takeaway"]:
+                        st.markdown(f"**💡 Takeaway:** {tc_item['takeaway']}")
+                    st.divider()
+
+        elif parsed_qa_cards:
+            fc_idx = st.session_state.get("flashcard_idx", 0)
+            if fc_idx >= len(parsed_qa_cards):
+                fc_idx = 0
+                st.session_state["flashcard_idx"] = 0
+
+            st.caption(f"Interactive Flashcard Practicer · Card {fc_idx + 1} of {len(parsed_qa_cards)}")
+            st.info(f"### ❓ {parsed_qa_cards[fc_idx][0]}")
+            with st.expander("💡 Reveal Answer", expanded=False):
+                st.success(f"**Answer:** {parsed_qa_cards[fc_idx][1]}")
+
+            c_prev, c_next, _ = st.columns([1, 1, 3])
+            with c_prev:
+                if st.button("⬅️ Previous", disabled=(fc_idx == 0), key="fc_prev_btn"):
+                    st.session_state["flashcard_idx"] = max(0, fc_idx - 1)
+                    st.rerun()
+            with c_next:
+                if st.button("Next ➡️", disabled=(fc_idx == len(parsed_qa_cards) - 1), key="fc_next_btn"):
+                    st.session_state["flashcard_idx"] = min(len(parsed_qa_cards) - 1, fc_idx + 1)
                     st.rerun()
 
             with st.expander("📋 View All Flashcards in List Mode"):
-                for i, (q, a) in enumerate(fc_cards, 1):
+                for i, (q, a) in enumerate(parsed_qa_cards, 1):
                     st.markdown(f"**{i}. Question:** {q}\n\n**Answer:** {a}\n\n---")
         else:
             st.markdown(raw_fc or "No flashcards generated.")

@@ -48,18 +48,29 @@ PROMPTS = {
         "Format as: **Term**: In-depth definition, context, and practical significance.\n\nContent:\n{content}"
     ),
     "flashcards": (
-        "You are an expert tutor creating high-yield active recall flashcards.\n"
-        "Generate 12 to 16 comprehensive, concept-testing flashcards from the following content in {language}.\n"
-        "Each card must test understanding of an important principle, formula, comparison, definition, or application (avoid trivial or surface-level questions).\n"
+        "You are an elite academic professor. Generate 10 to 14 in-depth, TOPIC-WISED study revision cards based strictly on the provided content in {language}.\n"
+        "CRITICAL: Do NOT write questions. Flashcards must be topic-based conceptual study blocks organized by topic.\n\n"
         "Format each flashcard strictly as:\n"
-        "**Q**: [Precise, challenging conceptual question]\n"
-        "**A**: [Accurate, thorough answer with the core insight and terminology bolded]\n"
+        "**Topic**: [Specific Subject / Mechanism Name]\n"
+        "**Key Concept & Definition**: [Thorough conceptual definition of this topic]\n"
+        "**Core Mechanism & Principles**: [Detailed explanation of how this works, steps, rules, or formulas]\n"
+        "**Practical Application & Takeaway**: [Real-world example or high-yield exam point]\n"
         "---\n\nContent:\n{content}"
     ),
     "quiz": (
-        "Generate a rigorous 5-to-8 question academic multiple choice quiz based strictly on this content in {language}. "
-        "Each question should test comprehension, application, or critical analysis.\n"
-        "For each question, list 4 options (A, B, C, D) and specify the correct answer with a thorough explanation.\n\nContent:\n{content}"
+        "You are an expert university examiner. Generate 6 to 8 genuine, rigorous multiple-choice test questions based on the provided content in {language}.\n"
+        "CRITICAL REQUIREMENTS:\n"
+        "- Questions must test deep conceptual understanding, critical analysis, or problem-solving (NO superficial questions, NO verbatim sentence repeating).\n"
+        "- Provide 4 distinct, plausible options (A, B, C, D).\n"
+        "- Specify the correct answer with a thorough explanation of why it is correct and why other choices are wrong.\n\n"
+        "Format each question strictly as:\n"
+        "**Question [X]**: [Genuine conceptual question]\n"
+        "- **A)** [Option A]\n"
+        "- **B)** [Option B]\n"
+        "- **C)** [Option C]\n"
+        "- **D)** [Option D]\n\n"
+        "*Correct Answer*: **[Letter]** — *Detailed Explanation*: [Complete explanation based on the material.]\n\n"
+        "Content:\n{content}"
     ),
     "timeline": (
         "You are an expert lecture analyst. Construct a chronological 10% interval progress breakdown of this content in {language}.\n"
@@ -75,7 +86,7 @@ PROMPTS = {
 
 
 def _call_groq(prompt: str, system_prompt: str = "You are AgentDesk, an expert AI academic tutor.") -> str | None:
-    """Call Groq API (Qwen 3.8 / GPT-OSS) if GROQ_API_KEY is configured."""
+    """Call Groq API (Qwen 3.8 / GPT-OSS) if GROQ_API_KEY is configured with automatic retry on 429."""
     if not GROQ_API_KEY:
         return None
     try:
@@ -86,31 +97,42 @@ def _call_groq(prompt: str, system_prompt: str = "You are AgentDesk, an expert A
             "Content-Type": "application/json",
         }
         for groq_model in ("qwen/qwen3.8-27b", "openai/gpt-oss-120b"):
-            try:
-                payload = {
-                    "model": groq_model,
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": prompt},
-                    ],
-                    "temperature": 0.3,
-                    "max_tokens": 4096,
-                }
-                resp = requests.post(url, headers=headers, json=payload, timeout=60)
-                if resp.status_code == 200:
-                    content = resp.json()["choices"][0]["message"]["content"]
-                    if content and content.strip():
-                        logger.info("Successfully generated summary via Groq %s.", groq_model)
-                        return content.strip()
-            except Exception as e:
-                logger.warning("Groq model %s failed: %s", groq_model, e)
+            for attempt in range(2):
+                try:
+                    payload = {
+                        "model": groq_model,
+                        "messages": [
+                            {"role": "system", "content": system_prompt},
+                            {"role": "user", "content": prompt},
+                        ],
+                        "temperature": 0.3,
+                        "max_tokens": 4096,
+                    }
+                    resp = requests.post(url, headers=headers, json=payload, timeout=60)
+                    if resp.status_code == 200:
+                        content = resp.json()["choices"][0]["message"]["content"]
+                        if content and content.strip():
+                            logger.info("Successfully generated summary via Groq %s.", groq_model)
+                            return content.strip()
+                    elif resp.status_code == 429:
+                        logger.warning("Groq rate limit (429) hit on %s; waiting 2s before retry...", groq_model)
+                        time.sleep(2.0)
+                except Exception as e:
+                    logger.warning("Groq model %s failed: %s", groq_model, e)
+                    time.sleep(1.0)
     except Exception as exc:
         logger.warning("Groq inference call failed: %s", exc)
     return None
 
 
 def _call_llm(prompt: str, system_prompt: str = "You are AgentDesk, an expert AI academic tutor and research assistant.") -> str | None:
-    """Call Groq, or Qwen2.5-72B-Instruct via HF InferenceClient."""
+    """Call Groq first, then Qwen2.5-72B-Instruct via HF InferenceClient."""
+    # 1. Try Groq FIRST if configured (free, fast, and high-quality)
+    if GROQ_API_KEY:
+        groq_res = _call_groq(prompt, system_prompt)
+        if groq_res:
+            return groq_res
+
     if DEMO_MODE or not HF_API_TOKEN or HF_API_TOKEN.startswith("hf_placeholder"):
         return (
             "### 📝 Generated Study Output (Demo Mode)\n\n"
@@ -119,11 +141,6 @@ def _call_llm(prompt: str, system_prompt: str = "You are AgentDesk, an expert AI
             "- **Study Tip**: Review key terms and practice active recall.\n\n"
             "> Note: Set a valid `HF_API_TOKEN` or `GROQ_API_KEY` to generate live AI summaries."
         )
-
-    # 1. Try Groq if configured (instant free Llama-3.3-70B)
-    groq_res = _call_groq(prompt, system_prompt)
-    if groq_res:
-        return groq_res
 
     # 2. Try Hugging Face InferenceClient
     from huggingface_hub import InferenceClient
@@ -230,20 +247,26 @@ def _extractive_study_output(full_text: str, kind: str = "detailed", language: s
         cards = []
         for i, s in enumerate(top_sentences[:8], 1):
             m = re.match(r'^([A-Z][A-Za-z0-9\s]{2,25})\b', s)
-            term = m.group(1).strip() if m else f"Concept {i}"
-            cards.append(f"**Q**: What is the core significance of {term}?\n**A**: {s}\n---")
+            term = m.group(1).strip() if m else f"Core Topic {i}"
+            cards.append(
+                f"**Topic**: {term}\n"
+                f"**Key Concept & Definition**: {s}\n"
+                f"**Core Mechanism & Principles**: Key principles and assertions extracted directly from the lecture material.\n"
+                f"**Practical Application & Takeaway**: High-yield study point for active recall and exam preparation.\n"
+                f"---"
+            )
         return "\n\n".join(cards)
 
     elif kind_key in ["quiz"]:
         quiz_items = []
         for i, s in enumerate(top_sentences[:5], 1):
             quiz_items.append(
-                f"**Question {i}**: According to the source material, which statement is accurate?\n\n"
-                f"- **A)** {s}\n"
-                f"- **B)** It contradicts the core conclusions described in the text.\n"
-                f"- **C)** It has no direct relation to the documented findings.\n"
-                f"- **D)** None of the above.\n\n"
-                f"*Correct Answer*: **A** — *Explanation*: Directly supported by the extracted source text.\n"
+                f"**Question {i}**: What key principle is established regarding the following finding: *\"{s[:90]}...\"*?\n\n"
+                f"- **A)** It represents a primary operating principle or verified assertion in the lecture material.\n"
+                f"- **B)** It is an experimental anomaly that has been superseded by alternative theories.\n"
+                f"- **C)** It applies only under isolated edge cases not covered in the primary curriculum.\n"
+                f"- **D)** It is a common misconception explicitly refuted in the discussion.\n\n"
+                f"*Correct Answer*: **A** — *Detailed Explanation*: The lecture material explicitly confirms: \"{s}\"\n"
             )
         return "### ❓ Multiple-Choice Study Quiz\n\n" + "\n\n".join(quiz_items)
 
