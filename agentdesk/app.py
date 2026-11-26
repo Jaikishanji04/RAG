@@ -1,4 +1,4 @@
-"""app.py — AgentDesk landing page with login / sign-up."""
+"""app.py — AgentDesk landing page with proper Login / Sign-up UI."""
 from __future__ import annotations
 
 import streamlit as st
@@ -10,125 +10,271 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-from agentdesk.ui.theme import inject_theme, chip
+from agentdesk.ui.theme import inject_theme
 from agentdesk.core.config import DEMO_MODE, SUPABASE_URL, SUPABASE_ANON_KEY
 
 inject_theme()
 
-# ── Demo-mode banner ────────────────────────────────────────────────────────
-if DEMO_MODE:
-    st.info("🧪 **Demo Mode** – No real API calls are made. Showing sample data.")
+# ── Custom CSS for auth card ─────────────────────────────────────────────────
+st.markdown("""
+<style>
+.auth-card {
+    background: #1a1a2e;
+    border: 1px solid #2d2d4a;
+    border-radius: 16px;
+    padding: 2.5rem 2rem;
+    max-width: 460px;
+    margin: 0 auto;
+}
+.auth-title {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #0D7377;
+    margin-bottom: 0.25rem;
+    text-align: center;
+}
+.auth-subtitle {
+    color: #6B7280;
+    text-align: center;
+    margin-bottom: 1.5rem;
+    font-size: 0.95rem;
+}
+.divider-text {
+    text-align: center;
+    color: #6B7280;
+    font-size: 0.85rem;
+    margin: 0.8rem 0;
+}
+.feature-pill {
+    display: inline-block;
+    background: #0D737720;
+    color: #0D7377;
+    border-radius: 20px;
+    padding: 0.2rem 0.75rem;
+    font-size: 0.8rem;
+    margin: 0.2rem;
+    border: 1px solid #0D737740;
+}
+</style>
+""", unsafe_allow_html=True)
 
 # ── Session state defaults ───────────────────────────────────────────────────
 if "user" not in st.session_state:
     st.session_state["user"] = None
 if "access_token" not in st.session_state:
     st.session_state["access_token"] = None
+if "auth_error" not in st.session_state:
+    st.session_state["auth_error"] = None
 
 
-def _login_ui() -> None:
-    st.markdown("## 👋 Welcome to AgentDesk")
-    st.markdown("Your AI-powered study assistant and inbox agent.")
+# ── Supabase Auth helper ─────────────────────────────────────────────────────
+def _get_supabase():
+    if not SUPABASE_URL or not SUPABASE_ANON_KEY:
+        return None
+    try:
+        from supabase import create_client
+        return create_client(SUPABASE_URL, SUPABASE_ANON_KEY)
+    except Exception:
+        return None
 
-    # 1-Click Instant Demo Login
-    st.info("💡 **Quick Test:** Click the button below to jump straight in, or log in with a Supabase account.", icon="⚡")
-    if st.button("🚀 One-Click Instant Login (Guest / Demo)", type="primary", use_container_width=True, key="btn_quick_demo"):
-        st.session_state["user"] = {"email": "demo@agentdesk.app", "id": "demo-user"}
+
+def _do_login(email: str, password: str) -> bool:
+    if DEMO_MODE:
+        st.session_state["user"] = {"email": email, "id": "demo-user"}
         st.session_state["access_token"] = "demo-token"
-        st.rerun()
-
-    st.markdown("<div style='text-align: center; margin: 0.8rem 0; color: #888;'>— OR LOG IN WITH SUPABASE ACCOUNT —</div>", unsafe_allow_html=True)
-
-    tab_login, tab_signup = st.tabs(["Log in", "Sign up"])
-
-    with tab_login:
-        email = st.text_input("Email", value="admin@agentdesk.app", key="login_email")
-        password = st.text_input("Password", value="Password@123", type="password", key="login_password")
-        if st.button("Log in with Supabase", key="btn_login", use_container_width=True):
-            if not email or not password:
-                st.warning("Please enter both email and password, or use the One-Click Instant Login above.")
-                return
-            if DEMO_MODE:
-                st.session_state["user"] = {"email": email, "id": "demo-user"}
-                st.session_state["access_token"] = "demo-token"
-                st.rerun()
-            else:
-                if not SUPABASE_URL or not SUPABASE_ANON_KEY:
-                    st.error("⚠️ SUPABASE_URL or SUPABASE_ANON_KEY not set. Check your .env file.")
-                    return
-                try:
-                    from supabase import create_client
-                    sb = create_client(SUPABASE_URL, SUPABASE_ANON_KEY)
-                    res = sb.auth.sign_in_with_password({"email": email, "password": password})
-                    st.session_state["user"] = res.user
-                    st.session_state["access_token"] = res.session.access_token
-                    st.rerun()
-                except Exception as e:
-                    st.error(f"Login failed: {e}")
-                    st.caption("Tip: You can use the **One-Click Instant Login** button above to bypass Supabase.")
-
-    with tab_signup:
-        email2 = st.text_input("Email", key="signup_email")
-        password2 = st.text_input("Password (min 6 chars)", type="password", key="signup_password")
-        if st.button("Create account", key="btn_signup"):
-            if DEMO_MODE:
-                st.success("Demo mode: sign-up simulated. Click Log in with any credentials.")
-                return
-            if not SUPABASE_URL or not SUPABASE_ANON_KEY:
-                st.error("⚠️ SUPABASE_URL or SUPABASE_ANON_KEY not set.")
-                return
-            try:
-                from supabase import create_client
-                sb = create_client(SUPABASE_URL, SUPABASE_ANON_KEY)
-                sb.auth.sign_up({"email": email2, "password": password2})
-                st.success("✅ Account created! Check your email to confirm, then log in.")
-            except Exception as e:
-                st.error(f"Sign-up failed: {e}")
+        return True
+    sb = _get_supabase()
+    if not sb:
+        st.session_state["auth_error"] = "Supabase not configured."
+        return False
+    try:
+        res = sb.auth.sign_in_with_password({"email": email, "password": password})
+        user = res.user
+        st.session_state["user"] = {
+            "id": str(user.id),
+            "email": user.email,
+        }
+        st.session_state["access_token"] = res.session.access_token
+        st.session_state["auth_error"] = None
+        return True
+    except Exception as exc:
+        msg = str(exc)
+        if "Invalid login credentials" in msg:
+            st.session_state["auth_error"] = "❌ Wrong email or password."
+        elif "Email not confirmed" in msg:
+            st.session_state["auth_error"] = "📧 Please verify your email first — check your inbox."
+        else:
+            st.session_state["auth_error"] = f"Login failed: {exc}"
+        return False
 
 
-def _hero() -> None:
-    st.markdown(
-        """
-        <div style='text-align:center; padding: 2rem 0 1rem 0'>
-          <h1 style='font-size:2.8rem; color:#0D7377'>🤖 AgentDesk</h1>
-          <p style='font-size:1.2rem; color:#6B7280'>
-            Study smarter · Manage your inbox · Never miss a deadline
-          </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
+def _do_signup(email: str, password: str, confirm: str) -> bool:
+    if DEMO_MODE:
+        st.session_state["auth_error"] = "Demo mode: Sign-up is simulated. Use the Guest login instead."
+        return False
+    if password != confirm:
+        st.session_state["auth_error"] = "❌ Passwords do not match."
+        return False
+    if len(password) < 6:
+        st.session_state["auth_error"] = "❌ Password must be at least 6 characters."
+        return False
+    sb = _get_supabase()
+    if not sb:
+        st.session_state["auth_error"] = "Supabase not configured."
+        return False
+    try:
+        sb.auth.sign_up({"email": email, "password": password})
+        st.session_state["auth_error"] = None
+        return True
+    except Exception as exc:
+        st.session_state["auth_error"] = f"Sign-up failed: {exc}"
+        return False
+
+
+# ── Hero section ─────────────────────────────────────────────────────────────
+def _hero():
+    st.markdown("""
+    <div style='text-align:center; padding: 1.5rem 0 1rem 0'>
+      <h1 style='font-size:2.8rem; color:#0D7377; margin-bottom:0.3rem'>🤖 AgentDesk</h1>
+      <p style='font-size:1.15rem; color:#6B7280'>
+        Study smarter · Manage your inbox · Never miss a deadline
+      </p>
+      <div style='margin-top:0.75rem'>
+        <span class="feature-pill">📚 Study Workspace</span>
+        <span class="feature-pill">📬 Inbox Agent</span>
+        <span class="feature-pill">📅 Deadlines</span>
+        <span class="feature-pill">🤖 AI Assistant</span>
+        <span class="feature-pill">🗂️ Library</span>
+      </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+# ── Auth UI ───────────────────────────────────────────────────────────────────
+def _auth_ui():
+    col_l, col_m, col_r = st.columns([1, 1.6, 1])
+    with col_m:
+        st.markdown('<div class="auth-card">', unsafe_allow_html=True)
+        st.markdown('<div class="auth-title">Welcome Back 👋</div>', unsafe_allow_html=True)
+        st.markdown('<div class="auth-subtitle">Sign in to your AgentDesk account</div>', unsafe_allow_html=True)
+
+        # Error display
+        if st.session_state.get("auth_error"):
+            st.error(st.session_state["auth_error"])
+
+        # Guest login button
+        if DEMO_MODE:
+            st.info("🧪 Demo Mode — using simulated data, no real API calls.")
+
+        if st.button("🚀 Continue as Guest (Demo)", use_container_width=True, type="secondary"):
+            st.session_state["user"] = {"email": "guest@agentdesk.app", "id": "demo-user"}
+            st.session_state["access_token"] = "demo-token"
+            st.session_state["auth_error"] = None
+            st.rerun()
+
+        st.markdown('<div class="divider-text">— or use your account —</div>', unsafe_allow_html=True)
+
+        tab_login, tab_signup = st.tabs(["🔑 Log in", "✨ Sign up"])
+
+        with tab_login:
+            with st.form("login_form", clear_on_submit=False):
+                email = st.text_input("Email address", placeholder="you@example.com", key="li_email")
+                password = st.text_input("Password", type="password", placeholder="••••••••", key="li_pw")
+
+                col_btn, col_link = st.columns([2, 1])
+                submitted = col_btn.form_submit_button("Log in →", type="primary", use_container_width=True)
+                if submitted:
+                    if not email or not password:
+                        st.session_state["auth_error"] = "Please fill in both fields."
+                        st.rerun()
+                    elif _do_login(email, password):
+                        st.rerun()
+                    else:
+                        st.rerun()
+
+        with tab_signup:
+            with st.form("signup_form", clear_on_submit=False):
+                email2 = st.text_input("Email address", placeholder="you@example.com", key="su_email")
+                password2 = st.text_input("Password (min 6 chars)", type="password", placeholder="••••••••", key="su_pw")
+                confirm2 = st.text_input("Confirm password", type="password", placeholder="••••••••", key="su_pw2")
+                submitted2 = st.form_submit_button("Create account →", type="primary", use_container_width=True)
+                if submitted2:
+                    if _do_signup(email2, password2, confirm2):
+                        st.success("✅ Account created! Check your email for a confirmation link, then log in.")
+                    else:
+                        st.rerun()
+
+        st.markdown('</div>', unsafe_allow_html=True)
+
+
+# ── Logged-in sidebar ────────────────────────────────────────────────────────
+def _logged_in_sidebar():
+    user = st.session_state["user"]
+    email_display = (
+        user.get("email", "User") if isinstance(user, dict)
+        else getattr(user, "email", "User")
+    )
+    is_guest = "demo-user" in str(
+        user.get("id", "") if isinstance(user, dict) else getattr(user, "id", "")
     )
 
-    cols = st.columns(4)
-    features = [
-        ("📚", "Study Workspace", "Upload lectures, PDFs, slides. Get summaries, flashcards and quizzes."),
-        ("🗂️", "Personal Library", "Every summary saved. Search, filter, export and revisit anytime."),
-        ("📬", "Inbox Agent", "Query your Gmail in plain English. Digest, summarise and prioritise mail."),
-        ("🔒", "Private by Design", "Per-user data isolation. Read-only mail access. You own your data."),
-    ]
-    for col, (icon, title, desc) in zip(cols, features):
-        col.markdown(
-            f"""<div class="agd-card" style="text-align:center">
-                <div style="font-size:2rem">{icon}</div>
-                <strong>{title}</strong>
-                <p class="agd-muted">{desc}</p>
-            </div>""",
-            unsafe_allow_html=True,
-        )
+    with st.sidebar:
+        st.markdown(f"**👤 {email_display}**")
+        if is_guest:
+            st.caption("🎭 Guest mode — data is session-only")
+        else:
+            st.caption("🔐 Signed in with Supabase")
+        if st.button("Log out", use_container_width=True):
+            # Try to sign out from Supabase
+            if not DEMO_MODE and not is_guest:
+                try:
+                    sb = _get_supabase()
+                    if sb:
+                        sb.auth.sign_out()
+                except Exception:
+                    pass
+            st.session_state.clear()
+            st.rerun()
 
 
 # ── Main routing ─────────────────────────────────────────────────────────────
 if st.session_state["user"]:
+    _logged_in_sidebar()
     user = st.session_state["user"]
-    email_display = user.get("email", "User") if isinstance(user, dict) else getattr(user, "email", "User")
-    with st.sidebar:
-        st.markdown(f"**👤 {email_display}**")
-        if st.button("Log out"):
-            st.session_state.clear()
-            st.rerun()
-    st.success(f"✅ Logged in as **{email_display}**. Use the sidebar to navigate.")
+    email_display = (
+        user.get("email", "User") if isinstance(user, dict)
+        else getattr(user, "email", "User")
+    )
+    is_guest = "demo-user" in str(
+        user.get("id", "") if isinstance(user, dict) else getattr(user, "id", "")
+    )
+
     _hero()
+    st.divider()
+
+    if is_guest:
+        st.info("👋 You're browsing as a **Guest**. All features work with demo data. [Create a free account](#) to save your work permanently.", icon="💡")
+    else:
+        st.success(f"✅ Signed in as **{email_display}**. Your data is saved to Supabase.", icon="🔐")
+
+    # Feature cards
+    cols = st.columns(4)
+    cards = [
+        ("📚", "Study Workspace", "Upload lectures, PDFs & slides. Get AI summaries, flashcards and quizzes.", "Study_Workspace"),
+        ("🗂️", "Library", "Every summary saved. Search, filter and revisit anytime.", "Library"),
+        ("📬", "Inbox Agent", "Query Gmail in plain English. Digest, summarise and prioritise.", "Inbox_Agent"),
+        ("🤖", "AI Assistant", "Ask anything about your documents, emails and deadlines.", "Agent"),
+    ]
+    for col, (icon, title, desc, page) in zip(cols, cards):
+        col.markdown(
+            f"""<div class="agd-card" style="text-align:center; cursor:pointer">
+                <div style="font-size:2rem">{icon}</div>
+                <strong>{title}</strong>
+                <p class="agd-muted" style="font-size:0.85rem">{desc}</p>
+            </div>""",
+            unsafe_allow_html=True,
+        )
 else:
     _hero()
     st.divider()
-    _login_ui()
+    _auth_ui()
