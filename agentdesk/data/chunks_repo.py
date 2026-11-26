@@ -9,6 +9,9 @@ from agentdesk.core.logging import get_logger
 
 logger = get_logger(__name__)
 
+# In-memory fallback store keyed by user_id (used when Supabase chunks table is unavailable)
+_IN_MEMORY_CHUNKS: dict[str, list[dict[str, Any]]] = {}
+
 
 class ChunkRepository:
     """Manages chunk and vector embedding persistence with user_id scoping."""
@@ -37,6 +40,11 @@ class ChunkRepository:
                 "metadata": c.get("metadata", {}),
             })
 
+        # Always cache in memory so Agent & Study Workspace work even without Supabase tables
+        for rec in records:
+            uid = rec["user_id"]
+            _IN_MEMORY_CHUNKS.setdefault(uid, []).append(rec)
+
         if self.client:
             try:
                 # Batch in groups of 50
@@ -60,7 +68,28 @@ class ChunkRepository:
                     .order("chunk_index")
                     .execute()
                 )
-                return res.data or []
+                if res.data:
+                    return res.data
             except Exception as exc:
                 logger.warning("Could not fetch chunks for file %s: %s", file_id, exc)
-        return []
+        return [
+            c for c in _IN_MEMORY_CHUNKS.get(user_id, [])
+            if c.get("file_id") == file_id
+        ]
+
+    def get_all_chunks_for_user(self, user_id: str) -> list[dict[str, Any]]:
+        """Get all chunks belonging to user_id (Supabase first, then in-memory cache)."""
+        if self.client:
+            try:
+                res = (
+                    self.client.table("chunks")
+                    .select("*")
+                    .eq("user_id", user_id)
+                    .limit(500)
+                    .execute()
+                )
+                if res.data:
+                    return res.data
+            except Exception as exc:
+                logger.warning("Could not fetch user chunks from Supabase: %s", exc)
+        return list(_IN_MEMORY_CHUNKS.get(user_id, []))

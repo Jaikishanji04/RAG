@@ -74,17 +74,38 @@ def search_documents(
         }
 
     try:
+        from agentdesk.data.chunks_repo import ChunkRepository
+        from agentdesk.data.library_repo import LibraryRepository
         from agentdesk.rag.retriever import HybridRetriever
 
+        chunks_repo = ChunkRepository()
+        local_chunks = chunks_repo.get_all_chunks_for_user(user_id)
+
+        # Also include library summaries as searchable fallback chunks if available
+        lib_items = LibraryRepository().get_user_items(user_id=user_id)
+        for item in lib_items:
+            for s in item.get("summaries", []):
+                content = s.get("content", "")
+                if content:
+                    local_chunks.append({
+                        "user_id": user_id,
+                        "file_id": item.get("file_id") or item.get("id"),
+                        "content": content,
+                        "metadata": {"source": item.get("title", "Library Item"), "page": 1},
+                    })
+
+        if not local_chunks:
+            return {"chunks": [], "total": 0, "message": "No uploaded lectures or documents found yet."}
+
         retriever = HybridRetriever(user_id=user_id)
-        chunks = retriever.retrieve(query, file_ids=file_ids, top_k=top_k)
+        chunks = retriever.retrieve(query, file_ids=file_ids, top_k=top_k, local_chunks=local_chunks)
         return {
             "chunks": [
                 {
-                    "text": c.text,
-                    "source": c.metadata.get("source", ""),
-                    "page": c.metadata.get("page", ""),
-                    "score": round(float(c.score or 0), 4),
+                    "text": c.get("content") or c.get("text", ""),
+                    "source": (c.get("metadata") or {}).get("source", c.get("source", "Document")),
+                    "page": (c.get("metadata") or {}).get("page", 1),
+                    "score": round(float(c.get("similarity") or c.get("score") or 0), 4),
                 }
                 for c in chunks
             ],

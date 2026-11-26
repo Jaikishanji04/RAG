@@ -61,7 +61,7 @@ def _call_groq(prompt: str, system_prompt: str = "You are AgentDesk, an expert A
             "Content-Type": "application/json",
         }
         payload = {
-            "model": "llama-3.3-70b-versatile",
+            "model": "qwen/qwen3.8-27b",
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": prompt},

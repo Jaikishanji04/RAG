@@ -111,6 +111,12 @@ def _call_llm(
         # Demo mode – return a canned response
         return _demo_llm_response(messages, stream=stream)
 
+    # 1. Try Groq FIRST if GROQ_API_KEY is configured (fast & free)
+    if _cfg.GROQ_API_KEY:
+        groq_reply = _call_groq_chat(messages, max_tokens=max_tokens, stream=stream)
+        if groq_reply is not None:
+            return groq_reply
+
     models_to_try = [model, "meta-llama/Llama-3.3-70B-Instruct"]
     last_exc: Exception | None = None
 
@@ -141,18 +147,27 @@ def _stream_chunks(response) -> Iterator[str]:
             yield delta.content
 
 
-def _extractive_fallback(messages: list[dict], *, stream: bool) -> str | Iterator[str]:
-    """
-    When all cloud LLMs are unavailable, attempt Groq first, then fall back to
-    an extractive keyword answer using the user's question and tool results.
-    """
-    # Try Groq if key is configured
-    if _cfg.GROQ_API_KEY:
+def _call_groq_chat(
+    messages: list[dict],
+    *,
+    max_tokens: int = 1024,
+    stream: bool = False,
+) -> str | Iterator[str] | None:
+    """Call Groq OpenAI-compatible chat completions endpoint."""
+    if not _cfg.GROQ_API_KEY:
+        return None
+    import requests as _req
+
+    # Groq does not accept bare role="tool" without tool_call_id; convert to system/user context
+    sanitized: list[dict] = []
+    for m in messages:
+        if m.get("role") == "tool":
+            sanitized.append({"role": "user", "content": f"[Tool Output]\n{m.get('content', '')}"})
+        else:
+            sanitized.append({"role": m.get("role", "user"), "content": m.get("content", "")})
+
+    for groq_model in ("qwen/qwen3.8-27b", "openai/gpt-oss-120b"):
         try:
-            import requests as _req
-            last_user = next(
-                (m["content"] for m in reversed(messages) if m["role"] == "user"), ""
-            )
             resp = _req.post(
                 "https://api.groq.com/openai/v1/chat/completions",
                 headers={
@@ -160,26 +175,33 @@ def _extractive_fallback(messages: list[dict], *, stream: bool) -> str | Iterato
                     "Content-Type": "application/json",
                 },
                 json={
-                    "model": "llama-3.3-70b-versatile",
-                    "messages": messages,
-                    "max_tokens": 1024,
+                    "model": groq_model,
+                    "messages": sanitized,
+                    "max_tokens": max_tokens,
                     "stream": False,
                 },
                 timeout=30,
             )
             if resp.status_code == 200:
-                content = resp.json()["choices"][0]["message"]["content"]
-                if content:
-                    logger.info("Groq fallback succeeded.")
+                content = resp.json()["choices"][0]["message"].get("content") or ""
+                if content.strip():
+                    logger.info("Groq %s succeeded.", groq_model)
                     if stream:
-                        def _groq_gen():
-                            for word in content.split(" "):
+                        def _groq_gen(txt: str = content):
+                            for word in txt.split(" "):
                                 yield word + " "
                         return _groq_gen()
                     return content
         except Exception as exc:
-            logger.warning("Groq fallback also failed: %s", exc)
+            logger.warning("Groq %s failed: %s", groq_model, exc)
+    return None
 
+
+def _extractive_fallback(messages: list[dict], *, stream: bool) -> str | Iterator[str]:
+    """
+    When all cloud LLMs are unavailable, fall back to an extractive keyword answer
+    using the user's question and tool results.
+    """
     # Pure extractive fallback: pick the most informative tool result
     tool_results = [m["content"] for m in messages if m.get("role") == "tool"]
     last_user = next(
