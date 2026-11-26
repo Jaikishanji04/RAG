@@ -129,7 +129,9 @@ def _call_llm(
             logger.warning("LLM %s failed: %s – trying fallback", m, exc)
             last_exc = exc
 
-    raise RuntimeError(f"All LLM calls failed: {last_exc}") from last_exc
+    # All cloud LLMs failed — return extractive fallback instead of raising
+    logger.warning("All LLM providers failed (%s); using extractive fallback.", last_exc)
+    return _extractive_fallback(messages, stream=stream)
 
 
 def _stream_chunks(response) -> Iterator[str]:
@@ -137,6 +139,75 @@ def _stream_chunks(response) -> Iterator[str]:
         delta = chunk.choices[0].delta
         if delta and delta.content:
             yield delta.content
+
+
+def _extractive_fallback(messages: list[dict], *, stream: bool) -> str | Iterator[str]:
+    """
+    When all cloud LLMs are unavailable, attempt Groq first, then fall back to
+    an extractive keyword answer using the user's question and tool results.
+    """
+    # Try Groq if key is configured
+    if _cfg.GROQ_API_KEY:
+        try:
+            import requests as _req
+            last_user = next(
+                (m["content"] for m in reversed(messages) if m["role"] == "user"), ""
+            )
+            resp = _req.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {_cfg.GROQ_API_KEY}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": "llama-3.3-70b-versatile",
+                    "messages": messages,
+                    "max_tokens": 1024,
+                    "stream": False,
+                },
+                timeout=30,
+            )
+            if resp.status_code == 200:
+                content = resp.json()["choices"][0]["message"]["content"]
+                if content:
+                    logger.info("Groq fallback succeeded.")
+                    if stream:
+                        def _groq_gen():
+                            for word in content.split(" "):
+                                yield word + " "
+                        return _groq_gen()
+                    return content
+        except Exception as exc:
+            logger.warning("Groq fallback also failed: %s", exc)
+
+    # Pure extractive fallback: pick the most informative tool result
+    tool_results = [m["content"] for m in messages if m.get("role") == "tool"]
+    last_user = next(
+        (m["content"] for m in reversed(messages) if m["role"] == "user"), "your question"
+    )
+    if tool_results:
+        best = max(tool_results, key=len)[:600]
+        answer = (
+            f"🔍 **Extractive Answer** (AI summarization unavailable — add `GROQ_API_KEY` to `.env` for free AI answers)\n\n"
+            f"Based on your documents, here is the most relevant content I found for: *{last_user[:80]}*\n\n"
+            f"```\n{best}\n```\n\n"
+            f"💡 **Tip:** Get a free Groq key at [console.groq.com](https://console.groq.com) and add it to `.env` as `GROQ_API_KEY=gsk_...`"
+        )
+    else:
+        answer = (
+            f"⚠️ **No AI provider available.** Cloud LLMs (HuggingFace, Groq) could not be reached.\n\n"
+            f"To enable AI answers:\n"
+            f"1. Get a free API key at [console.groq.com](https://console.groq.com)\n"
+            f"2. Add `GROQ_API_KEY=gsk_...` to your `.env` file\n"
+            f"3. Restart the app\n\n"
+            f"Your question was: *{last_user[:120]}*"
+        )
+    if stream:
+        def _gen():
+            for word in answer.split(" "):
+                yield word + " "
+        return _gen()
+    return answer
 
 
 def _demo_llm_response(messages: list[dict], *, stream: bool) -> str | Iterator[str]:

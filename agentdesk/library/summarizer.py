@@ -104,8 +104,8 @@ def _call_llm(prompt: str, system_prompt: str = "You are AgentDesk, an expert AI
     fallback = models.get("fallback", "meta-llama/Llama-3.3-70B-Instruct")
 
     inf_cfg = get_inference_config()
-    retries = inf_cfg.get("max_retries", 3)
-    timeout = inf_cfg.get("timeout_seconds", 90)
+    retries = min(inf_cfg.get("max_retries", 3), 1)  # max 1 retry since HF returns 402 immediately
+    timeout = min(inf_cfg.get("timeout_seconds", 90), 15)  # 15s timeout for fast fallback to extractive
 
     client = InferenceClient(token=HF_API_TOKEN, timeout=timeout)
 

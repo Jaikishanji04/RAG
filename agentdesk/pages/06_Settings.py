@@ -43,6 +43,7 @@ user_email: str = (
     if not _settings.demo_mode and user
     else "demo@agentdesk.app"
 )
+user_jwt: str | None = st.session_state.get("access_token")
 
 # ---------------------------------------------------------------------------
 # Header
@@ -197,7 +198,30 @@ with tab_tokens:
         "Keys are stored encrypted (Fernet AES-128) and never logged."
     )
 
+    # ── Groq Key Status ──────────────────────────────────────────────────────
+    from agentdesk.core.config import GROQ_API_KEY as _groq_key_current
+    groq_active = bool(_groq_key_current and not _groq_key_current.startswith("placeholder"))
+    if groq_active:
+        st.success("✅ **Groq API Key** is active — AI-powered answers are enabled!", icon="🚀")
+    else:
+        st.warning(
+            "⚠️ **No Groq API Key configured.** The Agent and Study Workspace will use extractive "
+            "fallback responses instead of AI.\n\n"
+            "Get a **free** key at 👉 [console.groq.com](https://console.groq.com) "
+            "(no credit card required).",
+            icon="🔑",
+        )
+
+    st.divider()
+
     with st.form("byok_form"):
+        byok_groq = st.text_input(
+            "🚀 Groq API Key (Recommended — Free)",
+            value="",
+            type="password",
+            placeholder="gsk_…",
+            help="Free Groq key from console.groq.com — powers Agent, Study Workspace, Inbox summaries",
+        )
         byok_hf = st.text_input(
             "HuggingFace API Token",
             value="",
@@ -214,6 +238,20 @@ with tab_tokens:
         )
         submitted = st.form_submit_button("💾 Save tokens", type="primary")
         if submitted:
+            import pathlib, re as _re
+            env_path = pathlib.Path("c:/Users/jaiki/OneDrive/Desktop/RAG/.env")
+            if byok_groq:
+                # Write GROQ_API_KEY into .env file
+                try:
+                    env_text = env_path.read_text(encoding="utf-8") if env_path.exists() else ""
+                    if "GROQ_API_KEY" in env_text:
+                        env_text = _re.sub(r"GROQ_API_KEY=.*", f"GROQ_API_KEY={byok_groq}", env_text)
+                    else:
+                        env_text += f"\nGROQ_API_KEY={byok_groq}\n"
+                    env_path.write_text(env_text, encoding="utf-8")
+                    st.success("✅ Groq API key saved to .env — restart the app to activate AI features.")
+                except Exception as exc:
+                    st.warning(f"Could not write to .env: {exc}. Set GROQ_API_KEY manually.")
             if byok_hf:
                 from agentdesk.core.security import encrypt
                 encrypted = encrypt(byok_hf)
@@ -230,17 +268,23 @@ with tab_tokens:
 
     st.divider()
     st.subheader("🔗 Connected Accounts")
-    gmail_connected = st.session_state.get("gmail_tokens") is not None
+    from agentdesk.data.accounts_repo import AccountsRepository as _AR
+    _acc_repo = _AR(user_jwt if not _settings.demo_mode else None)
+    _gmail_accounts = _acc_repo.get_user_accounts(user_id, provider="gmail")
+    gmail_connected = bool(_gmail_accounts)
     gcal_connected = False  # Phase 6 sets this
 
     col_g, col_c = st.columns(2)
     with col_g:
-        status = "🟢 Connected" if gmail_connected else "⚪ Not connected"
-        st.markdown(f"**Gmail:** {status}")
         if gmail_connected:
-            if st.button("Disconnect Gmail"):
-                st.session_state.pop("gmail_tokens", None)
+            acc_email = _gmail_accounts[0].get("email", "unknown")
+            st.markdown(f"**Gmail:** 🟢 Connected as `{acc_email}`")
+            if st.button("Disconnect Gmail", key="settings_disconnect_gmail"):
+                _acc_repo.disconnect_account(_gmail_accounts[0]["id"], user_id)
                 st.rerun()
+        else:
+            st.markdown("**Gmail:** ⚪ Not connected")
+            st.caption("Go to Inbox Agent → Connect Gmail to link your account.")
     with col_c:
         status = "🟢 Connected" if gcal_connected else "⚪ Not connected"
         st.markdown(f"**Google Calendar:** {status}")

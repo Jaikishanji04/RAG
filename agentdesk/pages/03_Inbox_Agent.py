@@ -20,7 +20,6 @@ from agentdesk.mail.digest import (
 from agentdesk.mail.filter_translator import translate_natural_language_query
 from agentdesk.mail.gmail import (
     GmailProvider,
-    _OAUTH_CODE_VERIFIERS,
     exchange_code_for_tokens,
     get_gmail_auth_url,
 )
@@ -134,8 +133,8 @@ with col_acc2:
         if GOOGLE_OAUTH_CLIENT_ID and not GOOGLE_OAUTH_CLIENT_ID.startswith("13518186674-placeholder"):
             try:
                 auth_url, auth_state = get_gmail_auth_url()
-                if auth_state and auth_state in _OAUTH_CODE_VERIFIERS:
-                    st.session_state["oauth_code_verifier"] = _OAUTH_CODE_VERIFIERS[auth_state]
+                # Verifier stored in gmail module's _OAUTH_CODE_VERIFIERS by state key
+                st.session_state["oauth_state"] = auth_state
                 st.link_button("🔗 Connect Gmail", auth_url, type="primary")
             except Exception as e:
                 st.button("🔗 Connect Gmail", disabled=True, help=f"Google OAuth: {e}")
