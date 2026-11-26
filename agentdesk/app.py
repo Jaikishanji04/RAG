@@ -10,53 +10,11 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-from agentdesk.ui.theme import inject_theme
+from theme import apply_theme
+
+apply_theme()
+
 from agentdesk.core.config import DEMO_MODE, SUPABASE_URL, SUPABASE_ANON_KEY
-
-inject_theme()
-
-# ── Custom CSS for auth card ─────────────────────────────────────────────────
-st.markdown("""
-<style>
-.auth-card {
-    background: #1a1a2e;
-    border: 1px solid #2d2d4a;
-    border-radius: 16px;
-    padding: 2.5rem 2rem;
-    max-width: 460px;
-    margin: 0 auto;
-}
-.auth-title {
-    font-size: 1.8rem;
-    font-weight: 700;
-    color: #0D7377;
-    margin-bottom: 0.25rem;
-    text-align: center;
-}
-.auth-subtitle {
-    color: #6B7280;
-    text-align: center;
-    margin-bottom: 1.5rem;
-    font-size: 0.95rem;
-}
-.divider-text {
-    text-align: center;
-    color: #6B7280;
-    font-size: 0.85rem;
-    margin: 0.8rem 0;
-}
-.feature-pill {
-    display: inline-block;
-    background: #0D737720;
-    color: #0D7377;
-    border-radius: 20px;
-    padding: 0.2rem 0.75rem;
-    font-size: 0.8rem;
-    margin: 0.2rem;
-    border: 1px solid #0D737740;
-}
-</style>
-""", unsafe_allow_html=True)
 
 # ── Session state defaults ───────────────────────────────────────────────────
 if "user" not in st.session_state:
@@ -180,8 +138,8 @@ def _do_signup(email: str, password: str, confirm: str) -> bool:
 def _hero():
     st.markdown("""
     <div style='text-align:center; padding: 1.5rem 0 1rem 0'>
-      <h1 style='font-size:2.8rem; color:#0D7377; margin-bottom:0.3rem'>🤖 AgentDesk</h1>
-      <p style='font-size:1.15rem; color:#6B7280'>
+      <h1 class="app-title">🤖 AgentDesk</h1>
+      <p class="app-sub">
         Study smarter · Manage your inbox · Never miss a deadline
       </p>
       <div style='margin-top:0.75rem'>
@@ -335,10 +293,10 @@ if st.session_state["user"]:
     ]
     for col, (icon, title, desc, page) in zip(cols, cards):
         col.markdown(
-            f"""<div class="agd-card" style="text-align:center; cursor:pointer">
-                <div style="font-size:2rem">{icon}</div>
-                <strong>{title}</strong>
-                <p class="agd-muted" style="font-size:0.85rem">{desc}</p>
+            f"""<div class="card" style="text-align:center; cursor:pointer">
+                <div style="font-size:2rem; margin-bottom:0.5rem">{icon}</div>
+                <div style="font-weight:700; font-size:1.1rem; color:#0F172A; margin-bottom:0.4rem">{title}</div>
+                <p class="app-sub" style="font-size:0.875rem; margin:0">{desc}</p>
             </div>""",
             unsafe_allow_html=True,
         )

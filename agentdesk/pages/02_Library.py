@@ -19,7 +19,7 @@ from agentdesk.library.exporters import (
     export_pdf,
 )
 from agentdesk.library.summarizer import generate_summary
-from agentdesk.ui.theme import inject_theme
+from theme import apply_theme
 
 logger = get_logger(__name__)
 
@@ -28,7 +28,7 @@ st.set_page_config(
     page_icon="🗂️",
     layout="wide",
 )
-inject_theme()
+apply_theme()
 
 # ── Auth Check ────────────────────────────────────────────────────────────────
 if not st.session_state.get("user"):
@@ -346,16 +346,16 @@ def render_grid(source_filter: str | None = None):
 
             st.markdown(
                 f"""
-                <div class="agd-card" style="min-height: 220px; display: flex; flex-direction: column; justify-content: space-between;">
+                <div class="card" style="min-height: 220px; display: flex; flex-direction: column; justify-content: space-between;">
                     <div>
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <span style="font-size: 1.6rem;">{icon}</span>
                             <span style="font-size: 1.2rem;">{fav_star}</span>
                         </div>
-                        <h4 style="margin: 0.4rem 0 0.2rem 0; font-size: 1.05rem; line-height: 1.3;">{it.get('title', 'Document')}</h4>
-                        <div class="agd-muted" style="margin-bottom: 0.4rem;">{it.get('source_type', '').title()} · {meta_info}</div>
+                        <h4 style="margin: 0.4rem 0 0.2rem 0; font-size: 1.05rem; line-height: 1.3; color: #0F172A;">{it.get('title', 'Document')}</h4>
+                        <div class="app-sub" style="font-size: 0.85rem; margin-bottom: 0.4rem;">{it.get('source_type', '').title()} · {meta_info}</div>
                         <div style="margin-bottom: 0.5rem;">{tag_html}</div>
-                        <p style="font-size: 0.85rem; color: #4B5563; margin-top: 0.4rem;">{preview_text}</p>
+                        <p style="font-size: 0.85rem; color: #64748B; margin-top: 0.4rem;">{preview_text}</p>
                     </div>
                 </div>
                 """,

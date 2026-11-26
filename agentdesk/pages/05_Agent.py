@@ -7,13 +7,13 @@ from __future__ import annotations
 
 import streamlit as st
 
-from agentdesk.ui.theme import inject_theme
+st.set_page_config(page_title="AgentDesk · AI Assistant", page_icon="🤖", layout="wide")
+
+from theme import apply_theme
 from agentdesk.core.config import get_settings
 
-inject_theme()
+apply_theme()
 _settings = get_settings()
-
-st.set_page_config(page_title="AgentDesk · AI Assistant", page_icon="🤖", layout="wide")
 
 # ---------------------------------------------------------------------------
 # Auth guard

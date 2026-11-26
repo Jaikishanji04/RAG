@@ -25,7 +25,7 @@ from agentdesk.mail.gmail import (
     get_gmail_auth_url,
 )
 from agentdesk.mail.mock_provider import MockMailProvider
-from agentdesk.ui.theme import inject_theme
+from theme import apply_theme
 
 logger = get_logger(__name__)
 
@@ -34,7 +34,7 @@ st.set_page_config(
     page_icon="📬",
     layout="wide",
 )
-inject_theme()
+apply_theme()
 
 # ── Handle OAuth Callback (if returning from Google with ?code=...) ───────────
 query_params = st.query_params
@@ -111,9 +111,9 @@ with col_acc1:
         acc = accounts[0]
         st.markdown(
             f"""
-            <div style="display:flex; align-items:center; gap:0.5rem; background:#E6FFFA; padding:0.5rem 1rem; border-radius:8px; border:1px solid #38B2AC;">
+            <div class="banner" style="display:flex; align-items:center; gap:0.5rem;">
                 <span style="font-size:1.2rem;">🟢</span>
-                <strong>Connected Gmail:</strong> <code>{acc.get('email')}</code>
+                <strong style="color:#0F172A;">Connected Gmail:</strong> <code>{acc.get('email')}</code>
                 <span class="agd-chip">Read-Only</span>
             </div>
             """,
@@ -122,10 +122,10 @@ with col_acc1:
     else:
         st.markdown(
             """
-            <div style="display:flex; align-items:center; gap:0.5rem; background:#FFF5F5; padding:0.5rem 1rem; border-radius:8px; border:1px solid #FEB2B2;">
+            <div class="banner" style="display:flex; align-items:center; gap:0.5rem;">
                 <span style="font-size:1.2rem;">⚪</span>
-                <strong>No Gmail account connected yet.</strong>
-                <span class="agd-muted">Using high-fidelity Demo Inbox.</span>
+                <strong style="color:#0F172A;">No Gmail account connected yet.</strong>
+                <span class="app-sub" style="font-size:0.85rem;">Using high-fidelity Demo Inbox.</span>
             </div>
             """,
             unsafe_allow_html=True,
@@ -190,8 +190,8 @@ if (run_search or quick_prompt) and effective_query:
 
     st.markdown(
         f"""
-        <div style="background:#F0FDF4; border:1px solid #86EFAC; padding:0.4rem 0.8rem; border-radius:6px; margin:0.5rem 0 1rem 0;">
-            <span style="font-weight:600; color:#166534;">Translated Provider Query:</span> 
+        <div class="banner" style="padding:0.4rem 0.8rem; margin:0.5rem 0 1rem 0;">
+            <span style="font-weight:600; color:#0D9488;">Translated Provider Query:</span> 
             <code>{translated_syntax}</code>
         </div>
         """,

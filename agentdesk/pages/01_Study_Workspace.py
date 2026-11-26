@@ -31,7 +31,7 @@ from agentdesk.rag.citations import build_sources_expander_data, format_citation
 from agentdesk.rag.embeddings import get_embeddings
 from agentdesk.rag.retriever import HybridRetriever
 from agentdesk.storage.filestore import get_filestore
-from agentdesk.ui.theme import inject_theme
+from theme import apply_theme
 
 logger = get_logger(__name__)
 
@@ -40,7 +40,7 @@ st.set_page_config(
     page_icon="📚",
     layout="wide",
 )
-inject_theme()
+apply_theme()
 
 # ── Authentication Check ──────────────────────────────────────────────────────
 if not st.session_state.get("user"):

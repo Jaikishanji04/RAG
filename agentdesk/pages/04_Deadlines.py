@@ -18,7 +18,7 @@ from agentdesk.jobs.reminders import check_approaching_deadlines
 from agentdesk.mail.base import MailFilter
 from agentdesk.mail.gmail import GmailProvider
 from agentdesk.mail.mock_provider import MockMailProvider
-from agentdesk.ui.theme import inject_theme
+from theme import apply_theme
 
 logger = get_logger(__name__)
 
@@ -27,7 +27,7 @@ st.set_page_config(
     page_icon="📅",
     layout="wide",
 )
-inject_theme()
+apply_theme()
 
 # ── Authentication Check ──────────────────────────────────────────────────────
 if not st.session_state.get("user"):
@@ -55,8 +55,8 @@ if approaching:
     with st.container():
         st.markdown(
             f"""
-            <div style="background:#FEF2F2; border:1px solid #F87171; border-radius:8px; padding:0.8rem 1.2rem; margin-bottom:1rem;">
-                <strong style="color:#991B1B;">🔔 Approaching Deadlines Alert:</strong> You have <b>{len(approaching)}</b> confirmed deadline(s) due within 48 hours!
+            <div class="banner" style="border-left:4px solid #DC2626;">
+                <strong style="color:#DC2626;">🔔 Approaching Deadlines Alert:</strong> You have <b>{len(approaching)}</b> confirmed deadline(s) due within 48 hours!
             </div>
             """,
             unsafe_allow_html=True,
@@ -111,10 +111,10 @@ tab_pending, tab_confirmed, tab_dismissed = st.tabs([
 def _priority_badge(priority: str) -> str:
     p = priority.lower()
     if p == "high":
-        return '<span style="background:#FEE2E2; color:#991B1B; padding:0.1rem 0.5rem; border-radius:999px; font-weight:600; font-size:0.75rem;">🔴 HIGH</span>'
+        return '<span style="background:rgba(220,38,38,0.12); color:#DC2626; padding:0.15rem 0.6rem; border-radius:999px; font-weight:600; font-size:0.75rem;">🔴 HIGH</span>'
     elif p == "medium":
-        return '<span style="background:#FEF3C7; color:#92400E; padding:0.1rem 0.5rem; border-radius:999px; font-weight:600; font-size:0.75rem;">🟡 MEDIUM</span>'
-    return '<span style="background:#DEF7EC; color:#03543F; padding:0.1rem 0.5rem; border-radius:999px; font-weight:600; font-size:0.75rem;">🟢 LOW</span>'
+        return '<span style="background:rgba(217,119,6,0.12); color:#D97706; padding:0.15rem 0.6rem; border-radius:999px; font-weight:600; font-size:0.75rem;">🟡 MEDIUM</span>'
+    return '<span style="background:rgba(22,163,74,0.12); color:#16A34A; padding:0.15rem 0.6rem; border-radius:999px; font-weight:600; font-size:0.75rem;">🟢 LOW</span>'
 
 # Tab 1: Pending Deadlines
 with tab_pending:
@@ -137,15 +137,15 @@ with tab_pending:
             with st.container():
                 st.markdown(
                     f"""
-                    <div class="agd-card" style="margin-bottom:0.8rem; border-left: 4px solid #C0633E;">
+                    <div class="card" style="margin-bottom:0.8rem; border-left: 4px solid #0D9488;">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <h4 style="margin:0; font-size:1.1rem;">{d['title']}</h4>
+                            <h4 style="margin:0; font-size:1.1rem; color:#0F172A;">{d['title']}</h4>
                             <div>{_priority_badge(d['priority'])} <span class="agd-chip">{d['type'].title()}</span></div>
                         </div>
-                        <div style="color:#0D7377; font-weight:600; margin:0.3rem 0;">
+                        <div style="color:#0D9488; font-weight:600; margin:0.3rem 0;">
                             ⏰ Due: {d['due_datetime'].replace('T', ' ')} ({d.get('timezone', 'UTC')})
                         </div>
-                        <div style="font-size:0.85rem; color:#4B5563; background:#F9FAFB; padding:0.4rem 0.8rem; border-radius:4px; margin-top:0.3rem;">
+                        <div style="font-size:0.85rem; color:#64748B; background:#F8FAFC; padding:0.4rem 0.8rem; border-radius:6px; margin-top:0.3rem; border:1px solid #E2E8F0;">
                             💬 <i>"{d.get('source_snippet', '')}"</i>
                         </div>
                     </div>
@@ -184,12 +184,12 @@ with tab_confirmed:
                 evt_id = d.get("calendar_event_id") or "simulated_id"
                 st.markdown(
                     f"""
-                    <div class="agd-card" style="margin-bottom:0.8rem; border-left: 4px solid #14A085;">
+                    <div class="card" style="margin-bottom:0.8rem; border-left: 4px solid #0D9488;">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <h4 style="margin:0; font-size:1.05rem;">{d['title']}</h4>
-                            <span class="agd-chip" style="background:#DEF7EC; color:#03543F;">📅 Synced to Google Calendar</span>
+                            <h4 style="margin:0; font-size:1.05rem; color:#0F172A;">{d['title']}</h4>
+                            <span style="background:rgba(22,163,74,0.12); color:#16A34A; padding:0.15rem 0.6rem; border-radius:999px; font-weight:600; font-size:0.75rem;">📅 Synced to Google Calendar</span>
                         </div>
-                        <div class="agd-muted" style="margin:0.2rem 0;">
+                        <div class="app-sub" style="font-size:0.85rem; margin:0.2rem 0;">
                             Due: {d['due_datetime'].replace('T', ' ')} · Event ID: <code>{evt_id}</code>
                         </div>
                     </div>

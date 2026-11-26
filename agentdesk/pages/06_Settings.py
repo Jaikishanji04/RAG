@@ -12,14 +12,14 @@ from datetime import datetime
 
 import streamlit as st
 
-from agentdesk.ui.theme import inject_theme
+st.set_page_config(page_title="AgentDesk · Settings", page_icon="⚙️", layout="wide")
+
+from theme import apply_theme
 from agentdesk.core.config import get_settings
 from agentdesk.core.quotas import QuotaManager
 
-inject_theme()
+apply_theme()
 _settings = get_settings()
-
-st.set_page_config(page_title="AgentDesk · Settings", page_icon="⚙️", layout="wide")
 
 # ---------------------------------------------------------------------------
 # Auth guard

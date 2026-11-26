@@ -10,9 +10,9 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
-from agentdesk.ui.theme import inject_theme
+from theme import apply_theme
 
-inject_theme()
+apply_theme()
 
 st.title("🔒 Privacy Policy & Terms of Service")
 st.caption("Last updated: November 2026")
