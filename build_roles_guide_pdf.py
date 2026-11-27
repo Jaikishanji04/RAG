@@ -1,10 +1,12 @@
-"""Script to generate the comprehensive AgentDesk Team Roles & Presentation Guide PDF."""
+"""Script to generate the updated, ultra-detailed AgentDesk Team Roles & Viva Defense Guide PDF.
+
+Tailored specifically for Jai, Krish, Khushi, and Harshit with plain-English scripts,
+novelty points, and cross-questioning defense strategies.
+"""
 import os
-import sys
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-from reportlab.lib.units import inch
 from reportlab.pdfgen import canvas
 from reportlab.platypus import (
     HRFlowable,
@@ -45,25 +47,25 @@ class NumberedCanvas(canvas.Canvas):
         # Header (pages > 1)
         if self._pageNumber > 1:
             self.drawString(
-                45,
-                letter[1] - 30,
-                "AgentDesk — DPRC & Mentor Presentation Guide (Team Role Distribution)",
+                40,
+                letter[1] - 28,
+                "AgentDesk — DPRC & Mentor Presentation Guide (Jai, Krish, Khushi, Harshit)",
             )
             self.setStrokeColor(colors.HexColor("#EAE2D6"))
             self.setLineWidth(0.5)
-            self.line(45, letter[1] - 34, letter[0] - 45, letter[1] - 34)
+            self.line(40, letter[1] - 32, letter[0] - 40, letter[1] - 32)
 
         # Footer (all pages)
         footer_text = f"Page {self._pageNumber} of {page_count}"
-        self.drawRightString(letter[0] - 45, 25, footer_text)
+        self.drawRightString(letter[0] - 40, 22, footer_text)
         self.drawString(
-            45,
-            25,
-            "Confidential • Prepared for Academic Project Review & DPRC Evaluation",
+            40,
+            22,
+            "Confidential • Comprehensive Project Guide & Viva Defense Strategy",
         )
         self.setStrokeColor(colors.HexColor("#EAE2D6"))
         self.setLineWidth(0.5)
-        self.line(45, 36, letter[0] - 45, 36)
+        self.line(40, 32, letter[0] - 40, 32)
         self.restoreState()
 
 
@@ -71,16 +73,16 @@ def build_pdf(filename: str):
     doc = SimpleDocTemplate(
         filename,
         pagesize=letter,
-        leftMargin=45,
-        rightMargin=45,
-        topMargin=45,
-        bottomMargin=45,
+        leftMargin=40,
+        rightMargin=40,
+        topMargin=40,
+        bottomMargin=40,
     )
 
     styles = getSampleStyleSheet()
 
-    # Custom Color Palette
-    PRIMARY = colors.HexColor("#C2410C")  # Terracotta accent
+    # Color Palette
+    PRIMARY = colors.HexColor("#C2410C")        # Terracotta
     PRIMARY_DARK = colors.HexColor("#9A3412")
     TEXT_DARK = colors.HexColor("#292524")
     TEXT_MUTED = colors.HexColor("#78716C")
@@ -93,389 +95,398 @@ def build_pdf(filename: str):
         "DocTitle",
         parent=styles["Heading1"],
         fontName="Helvetica-Bold",
-        fontSize=20,
-        leading=24,
+        fontSize=18,
+        leading=22,
         textColor=PRIMARY,
-        spaceAfter=4,
+        spaceAfter=3,
     )
     subtitle_style = ParagraphStyle(
         "DocSubtitle",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=11,
-        leading=15,
+        fontSize=10.5,
+        leading=14,
         textColor=TEXT_DARK,
-        spaceAfter=12,
+        spaceAfter=8,
     )
     meta_style = ParagraphStyle(
         "DocMeta",
         parent=styles["Normal"],
         fontName="Helvetica",
         fontSize=8.5,
-        leading=12,
+        leading=11.5,
         textColor=TEXT_MUTED,
-        spaceAfter=12,
+        spaceAfter=8,
     )
     h1_style = ParagraphStyle(
         "SectionH1",
         parent=styles["Heading2"],
         fontName="Helvetica-Bold",
-        fontSize=13,
-        leading=17,
+        fontSize=12,
+        leading=15,
         textColor=PRIMARY_DARK,
-        spaceBefore=12,
-        spaceAfter=6,
+        spaceBefore=10,
+        spaceAfter=5,
     )
     h2_style = ParagraphStyle(
         "SectionH2",
         parent=styles["Heading3"],
         fontName="Helvetica-Bold",
-        fontSize=10.5,
-        leading=14,
+        fontSize=9.5,
+        leading=13,
         textColor=TEXT_DARK,
-        spaceBefore=8,
-        spaceAfter=4,
+        spaceBefore=7,
+        spaceAfter=3,
     )
     body_style = ParagraphStyle(
         "Body",
         parent=styles["Normal"],
         fontName="Helvetica",
-        fontSize=8.8,
-        leading=12.5,
+        fontSize=8.3,
+        leading=11.8,
         textColor=TEXT_DARK,
-        spaceAfter=5,
+        spaceAfter=4,
     )
     bullet_style = ParagraphStyle(
         "Bullet",
         parent=styles["Normal"],
         fontName="Helvetica",
-        fontSize=8.8,
-        leading=12.5,
+        fontSize=8.3,
+        leading=11.8,
         textColor=TEXT_DARK,
-        leftIndent=12,
-        firstLineIndent=-8,
-        spaceAfter=3,
+        leftIndent=10,
+        firstLineIndent=-7,
+        spaceAfter=2.5,
     )
     callout_style = ParagraphStyle(
         "Callout",
         parent=styles["Normal"],
         fontName="Helvetica",
-        fontSize=8.5,
-        leading=12,
+        fontSize=8.3,
+        leading=11.5,
         textColor=TEXT_DARK,
     )
     table_cell_style = ParagraphStyle(
         "TableCell",
         parent=styles["Normal"],
         fontName="Helvetica",
-        fontSize=8,
-        leading=10.5,
+        fontSize=7.8,
+        leading=10,
         textColor=TEXT_DARK,
     )
     table_hdr_style = ParagraphStyle(
         "TableHdr",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=8,
-        leading=10.5,
+        fontSize=7.8,
+        leading=10,
         textColor=colors.white,
     )
 
     story = []
 
     # =========================================================================
-    # HEADER / COVER TITLE
+    # HEADER / TITLE
     # =========================================================================
     story.append(Paragraph("AgentDesk — DPRC & Mentor Presentation Guide", title_style))
     story.append(
         Paragraph(
-            "Complete 4-Member Role Division, Plain-English Explanations, Presentation Scripts & Viva Defense",
+            "Complete Role Blueprint, Simple Plain-English Scripts, Project Novelty & Cross-Questioning Defense",
             subtitle_style,
         )
     )
     story.append(
         Paragraph(
-            "<b>Project:</b> AgentDesk (Agentic RAG Study Assistant & Productivity Desk) &nbsp;|&nbsp; "
-            "<b>Team Size:</b> 4 Members &nbsp;|&nbsp; "
-            "<b>Format:</b> DPRC Review / Mentor Presentation",
+            "<b>Team Members:</b> Jai &nbsp;|&nbsp; Krish &nbsp;|&nbsp; Khushi &nbsp;|&nbsp; Harshit &nbsp;&nbsp;•&nbsp;&nbsp; "
+            "<b>Project:</b> AgentDesk (Agentic RAG Study Assistant) &nbsp;&nbsp;•&nbsp;&nbsp; "
+            "<b>Verified Test Suite:</b> 92/92 Passing (100%)",
             meta_style,
         )
     )
-    story.append(HRFlowable(width="100%", thickness=1, color=PRIMARY, spaceAfter=10))
+    story.append(HRFlowable(width="100%", thickness=1, color=PRIMARY, spaceAfter=8))
 
     # =========================================================================
-    # SECTION 1: DPRC PRESENTATION STRATEGY
+    # SECTION 1: THE 5 MAJOR NOVELTIES OF AGENTDESK
     # =========================================================================
-    story.append(Paragraph("1. Core Rule for DPRC: Equal Technical Depth", h1_style))
+    story.append(Paragraph("1. Core Novelty of AgentDesk (Why This Project Stands Out)", h1_style))
     story.append(
         Paragraph(
-            "The Departmental Project Review Committee (DPRC) evaluates both <b>team cohesion</b> and <b>individual competency</b>. "
-            "A frequent failure pattern in final year and capstone projects is having one student introduce the project, one do the demo, "
-            "and two present generic slides. In this guide, <b>every single member owns a distinct, deep technical module</b>:",
+            "Mentors and DPRC evaluators frequently ask: <i>'Isn't this just another wrapper around ChatGPT or LangChain? What is novel here?'</i> "
+            "AgentDesk has <b>5 major technical novelties</b> that distinguish it from standard college projects:",
             body_style,
         )
     )
 
-    overview_table_data = [
+    novelty_table_data = [
         [
-            Paragraph("Member", table_hdr_style),
-            Paragraph("Official Role Title", table_hdr_style),
-            Paragraph("Core Technical Domain", table_hdr_style),
-            Paragraph("Codebase Ownership", table_hdr_style),
+            Paragraph("Novelty Factor", table_hdr_style),
+            Paragraph("Standard / Generic Projects", table_hdr_style),
+            Paragraph("AgentDesk Innovation", table_hdr_style),
         ],
         [
-            Paragraph("<b>Member 1</b>", table_cell_style),
-            Paragraph("System Architect & Ingestion Lead", table_cell_style),
-            Paragraph("Problem Statement, Ingestion (PDF, PPTX, Video/Audio, Whisper), Academic Study Engine", table_cell_style),
-            Paragraph("<code>ingest/</code>, <code>library/summarizer.py</code>", table_cell_style),
+            Paragraph("<b>1. 10% Chronological Milestone Progression</b>", table_cell_style),
+            Paragraph("Outputs a single flat summary of a 1-hour video lecture with no time mapping.", table_cell_style),
+            Paragraph("<b>Mathematical Progression:</b> Computes exact timestamps at 0%, 10%, 20%...90% duration, matching the spoken Whisper segment with concepts so students can follow lecture progression chronologically.", table_cell_style),
         ],
         [
-            Paragraph("<b>Member 2</b>", table_cell_style),
-            Paragraph("AI Models & Hybrid RAG Specialist", table_cell_style),
-            Paragraph("Adaptive Chunking, BGE-M3 1024-dim Embeddings, Hybrid BM25+Dense Retrieval, Groq vs HF trade-offs", table_cell_style),
-            Paragraph("<code>rag/</code>, <code>core/models.yaml</code>", table_cell_style),
+            Paragraph("<b>2. Multi-Tier Cascade with Offline Extractive NLP Fallback</b>", table_cell_style),
+            Paragraph("Completely crashes with HTTP 429 or 500 error if the LLM API limit or internet drops.", table_cell_style),
+            Paragraph("<b>Graceful Degradation:</b> Cascades from Groq ➔ Hugging Face ➔ <b>Local Extractive NLP</b> (TF-IDF frequency scoring + regex linguistics). Builds flashcards, notes, and MCQs offline in 50ms with zero API cost.", table_cell_style),
         ],
         [
-            Paragraph("<b>Member 3</b>", table_cell_style),
-            Paragraph("Agentic Intelligence & Automation Lead", table_cell_style),
-            Paragraph("Multi-turn ReAct Orchestrator loop, AST-Sandboxed TableQA (Pandas), Gmail NLP & Calendar Sync", table_cell_style),
-            Paragraph("<code>agent/</code>, <code>mail/</code>, <code>calendar_sync/</code>", table_cell_style),
+            Paragraph("<b>3. AST-Sandboxed Tabular Code Execution</b>", table_cell_style),
+            Paragraph("Chatbot hallucinates calculations or unsafely runs raw Python code on the host machine.", table_cell_style),
+            Paragraph("<b>Syntax-Tree Sandboxing:</b> The LLM writes real Python/pandas code, but an AST parser inspects the syntax tree and strictly blocks forbidden modules (<code>os</code>, <code>sys</code>, <code>subprocess</code>) before execution.", table_cell_style),
         ],
         [
-            Paragraph("<b>Member 4</b>", table_cell_style),
-            Paragraph("Database, Security, UI/UX & QA Lead", table_cell_style),
-            Paragraph("Supabase pgvector, Row Level Security (RLS), Fernet AES-128 Encryption, 92/92 Tests, Live Demo", table_cell_style),
-            Paragraph("<code>data/</code>, <code>core/security.py</code>, <code>tests/</code>", table_cell_style),
+            Paragraph("<b>4. True Agentic ReAct Loop vs. Linear RAG</b>", table_cell_style),
+            Paragraph("Rigid linear pipe: User Query ➔ Vector Search ➔ Answer. Cannot use tools or take actions.", table_cell_style),
+            Paragraph("<b>Autonomous Tool Calling:</b> The LLM reasons iteratively (up to 5 rounds) choosing between vector search, pandas execution, natural-language Gmail querying, and Google Calendar scheduling.", table_cell_style),
+        ],
+        [
+            Paragraph("<b>5. Unified Relational + Vector Storage with RLS</b>", table_cell_style),
+            Paragraph("Splits data across Pinecone + MongoDB with no native user permissions or transactional integrity.", table_cell_style),
+            Paragraph("<b>Postgres + pgvector in Supabase:</b> Vectors and metadata live in the same DB. <b>Row-Level Security (RLS)</b> physically prevents cross-user leaks, and <code>ON DELETE CASCADE</code> prevents ghost vectors.", table_cell_style),
         ],
     ]
-    t_overview = Table(overview_table_data, colWidths=[65, 120, 195, 140])
-    t_overview.setStyle(
+    t_nov = Table(novelty_table_data, colWidths=[120, 160, 250])
+    t_nov.setStyle(
         TableStyle([
             ("BACKGROUND", (0, 0), (-1, 0), PRIMARY),
             ("ALIGN", (0, 0), (-1, -1), "LEFT"),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, BG_CARD]),
             ("GRID", (0, 0), (-1, -1), 0.5, BORDER_COLOR),
-            ("TOPPADDING", (0, 0), (-1, -1), 4),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ("TOPPADDING", (0, 0), (-1, -1), 3.5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5),
         ])
     )
-    story.append(t_overview)
-    story.append(Spacer(1, 8))
-
-    # Timeline recommendation
-    story.append(Paragraph("<b>Recommended 18-Minute Presentation Flow:</b>", h2_style))
-    story.append(Paragraph("• <b>[0:00 - 4:00] Member 1:</b> Problem Statement, Architectural Blueprint, Ingestion Pipeline & Study Outputs", bullet_style))
-    story.append(Paragraph("• <b>[4:00 - 8:00] Member 2:</b> RAG Mechanics, Chunking, BGE-M3 Embeddings, Hybrid Retrieval & Model Selection Rationale", bullet_style))
-    story.append(Paragraph("• <b>[8:00 - 12:00] Member 3:</b> Agentic Loop (ReAct Pattern), AST-Sandboxed Code Execution & Email/Calendar Workflows", bullet_style))
-    story.append(Paragraph("• <b>[12:00 - 15:00] Member 4:</b> Supabase Database Architecture, Row-Level Security, 92/92 PyTest Validation & Future Roadmap", bullet_style))
-    story.append(Paragraph("• <b>[15:00 - 18:00] Team Live Demo:</b> Member 4 drives the screen while each member speaks when their module appears.", bullet_style))
-
-    story.append(Spacer(1, 8))
-    story.append(HRFlowable(width="100%", thickness=0.5, color=BORDER_COLOR, spaceAfter=8))
-
-    # =========================================================================
-    # SECTION 2: MEMBER 1 IN DETAIL
-    # =========================================================================
-    story.append(Paragraph("2. Member 1: System Architect & Ingestion Pipeline Lead", h1_style))
-    
-    m1_box = [
-        [Paragraph("<b>Role in Plain English:</b><br/>"
-                   "\"I am responsible for how raw knowledge enters our application and how it turns into clear study aids. "
-                   "Whether a student gives us a 50-page PDF, a PowerPoint deck, a 1-hour YouTube lecture, or an MP4 video, "
-                   "my pipeline extracts the content cleanly and synthesizes it into notes, flashcards, quizzes, and a chronological milestone timeline.\"", callout_style)]
-    ]
-    t_m1 = Table(m1_box, colWidths=[520])
-    t_m1.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), HIGHLIGHT_BG),
-        ("BOX", (0, 0), (-1, -1), 1, PRIMARY),
-        ("TOPPADDING", (0, 0), (-1, -1), 6),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-    ]))
-    story.append(t_m1)
+    story.append(t_nov)
     story.append(Spacer(1, 6))
 
-    story.append(Paragraph("<b>Technical Components You Own & Explain:</b>", h2_style))
-    story.append(Paragraph("• <b>Multi-Modal Extraction (<code>agentdesk/ingest/</code>):</b> Explain how you use <code>PyMuPDF</code> for PDFs (preserving reading order, captions, page numbers), <code>python-pptx</code> for PowerPoint (titles, body bullets, presenter notes), and <code>pandas</code> for tabular files.", bullet_style))
-    story.append(Paragraph("• <b>Audio/Video Processing:</b> Explain how <code>yt-dlp</code> downloads audio streams and <code>ffmpeg</code> converts any audio/video into 16kHz mono audio before feeding it to <code>Whisper Large-v3</code> for word- and segment-level timestamps.", bullet_style))
-    story.append(Paragraph("• <b>10% Milestone Progression:</b> Explain your unique chronological timeline. Instead of one flat summary, your system calculates timestamps at 0%, 10%, 20%, ... 90% of the video/audio duration and matches the exact Whisper segment spoken by the professor.", bullet_style))
-    story.append(Paragraph("• <b>Academic Study Engine (<code>agentdesk/library/summarizer.py</code>):</b> Map-reduce generation of 1-liner thesis, study guide, 4-option multiple-choice quizzes, topic-wised flashcards, and an exhaustive glossary.", bullet_style))
-
-    story.append(Paragraph("<b>Expected DPRC Cross-Questions & Your Exact Answers:</b>", h2_style))
-    story.append(Paragraph("<b>Q: Why do you delete raw video files after transcription?</b><br/>"
-                           "<i>Answer:</i> Video files are 500MB to 2GB. Storing them quickly exhausts server quotas. Since our knowledge engine only needs the semantic text, timestamps, and embeddings, we retain 100% of the intellectual value in Supabase while reducing storage overhead by 99%.", bullet_style))
-    story.append(Paragraph("<b>Q: How do you handle poor audio quality or accents in lectures?</b><br/>"
-                           "<i>Answer:</i> We selected OpenAI's Whisper Large-v3 because of its low Word Error Rate (WER) across noisy classroom recordings and accents, combined with ffmpeg preprocessing to 16kHz mono audio.", bullet_style))
-
-    story.append(Spacer(1, 8))
-    story.append(HRFlowable(width="100%", thickness=0.5, color=BORDER_COLOR, spaceAfter=8))
-
     # =========================================================================
-    # SECTION 3: MEMBER 2 IN DETAIL
+    # SECTION 2: TEAM ROLES & PRESENTATION TIMELINE
     # =========================================================================
-    story.append(KeepTogether([
-        Paragraph("3. Member 2: AI Models & Hybrid RAG Specialist", h1_style),
-        Table([
-            [Paragraph("<b>Role in Plain English:</b><br/>"
-                       "\"I am responsible for the brain and memory of the system. I cut documents into logical chunks, convert them into mathematical "
-                       "vectors, search through them when a user asks a question, and ensure our AI answers with clickable citations without making things up (hallucinations). "
-                       "I also chose and benchmarked the exact AI models we use to make responses lightning fast.\"", callout_style)]
-        ], colWidths=[520], style=[
-            ("BACKGROUND", (0, 0), (-1, -1), HIGHLIGHT_BG),
-            ("BOX", (0, 0), (-1, -1), 1, PRIMARY),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-        ]),
-        Spacer(1, 6),
-    ]))
+    story.append(Paragraph("2. Official Role Division & 18-Minute Presentation Timeline", h1_style))
 
-    story.append(Paragraph("<b>Technical Components You Own & Explain:</b>", h2_style))
-    story.append(Paragraph("• <b>Adaptive Chunking (<code>agentdesk/ingest/chunking.py</code>):</b> Documents are split into 600-token chunks with 80-token overlaps so that critical sentences at chunk boundaries are never truncated or lost.", bullet_style))
-    story.append(Paragraph("• <b>Embeddings (<code>BAAI/bge-m3</code>):</b> Explain why you chose BGE-M3: 1024-dimensional vectors with an 8,192-token context length (unlike MiniLM which truncates at 256 tokens) and native multilingual support across 100+ languages.", bullet_style))
-    story.append(Paragraph("• <b>Hybrid Retrieval Engine (<code>agentdesk/rag/retriever.py</code>):</b> Explain why pure vector search is not enough. You combined <b>dense cosine similarity</b> (for conceptual matching) with <b>BM25 keyword search</b> (for exact acronyms, names, and formulas) to prevent semantic drift.", bullet_style))
-    story.append(Paragraph("• <b>Model Selection Benchmarking:</b>"
-                           "<br/>&nbsp;&nbsp;- <i>Why Groq over Hugging Face:</i> 450–650 tokens/sec vs 15–35 tokens/sec; zero cold starts; avoids HF HTTP 402/503 rate limits."
-                           "<br/>&nbsp;&nbsp;- <i>Why Qwen 2.5 / LLaMA 3.3 over OpenAI:</i> Open-weights, zero vendor lock-in, data privacy, and superior STEM benchmarks (MMLU, MATH)."
-                           "<br/>&nbsp;&nbsp;- <i>Extractive Local Fallback:</i> A frequency-weighted extractive NLP fallback if internet or cloud APIs disconnect.", bullet_style))
-
-    story.append(Paragraph("<b>Expected DPRC Cross-Questions & Your Exact Answers:</b>", h2_style))
-    story.append(Paragraph("<b>Q: What is the benefit of Hybrid RAG over standard dense RAG?</b><br/>"
-                           "<i>Answer:</i> Dense vector embeddings understand semantics (e.g., 'car' matches 'automobile'), but they often fail on exact technical codes, formulas, or acronyms like 'ECE402' or 'Theorem 4.1'. BM25 captures exact lexical tokens, while dense search captures conceptual meaning. Combining them yields significantly higher recall and precision.", bullet_style))
-    story.append(Paragraph("<b>Q: What happens if Groq API goes down?</b><br/>"
-                           "<i>Answer:</i> Our architecture has a multi-tier fallback: Groq LPU (Primary) ➔ Hugging Face Serverless (Secondary) ➔ Extractive NLP Engine (Local). The user is never stranded with an error screen.", bullet_style))
-
-    story.append(Spacer(1, 8))
-    story.append(HRFlowable(width="100%", thickness=0.5, color=BORDER_COLOR, spaceAfter=8))
-
-    # =========================================================================
-    # SECTION 4: MEMBER 3 IN DETAIL
-    # =========================================================================
-    story.append(KeepTogether([
-        Paragraph("4. Member 3: Agentic Intelligence & Automation Lead", h1_style),
-        Table([
-            [Paragraph("<b>Role in Plain English:</b><br/>"
-                       "\"I transformed our project from a simple Q&A search bar into an active AI Agent. "
-                       "My system has a reasoning loop where the AI can decide which tools to call, analyze complex Excel spreadsheets "
-                       "by writing and safely running Python code, search student Gmail in plain English, and automatically extract deadlines for Google Calendar.\"", callout_style)]
-        ], colWidths=[520], style=[
-            ("BACKGROUND", (0, 0), (-1, -1), HIGHLIGHT_BG),
-            ("BOX", (0, 0), (-1, -1), 1, PRIMARY),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-        ]),
-        Spacer(1, 6),
-    ]))
-
-    story.append(Paragraph("<b>Technical Components You Own & Explain:</b>", h2_style))
-    story.append(Paragraph("• <b>The Agentic Orchestrator (<code>agentdesk/agent/orchestrator.py</code>):</b> Explain the ReAct reasoning pattern (Thought ➔ Action ➔ Observation). The agent has up to 5 reasoning rounds to query tools and evaluate intermediate results before speaking to the user.", bullet_style))
-    story.append(Paragraph("• <b>Sandboxed Spreadsheet Analyst (<code>agentdesk/agent/table_qa.py</code>):</b> When a student uploads a CSV or Excel sheet, the LLM writes Python/pandas code. <b>Crucial:</b> Explain that you inspect the code tree with Python's <code>ast</code> (Abstract Syntax Tree) module to block malicious code (blocking <code>os</code>, <code>sys</code>, <code>subprocess</code>, <code>eval</code>, <code>open</code>) before running it in a safe runtime.", bullet_style))
-    story.append(Paragraph("• <b>Inbox Agent (<code>agentdesk/mail/</code>):</b> Explain natural-language query translation. The user types <i>'mails from professor about assignment in last 5 days'</i> and your engine translates it to RFC 822 Gmail syntax (<code>from:professor assignment newer_than:5d</code>) with <code>gmail.readonly</code> OAuth.", bullet_style))
-    story.append(Paragraph("• <b>Human-in-the-Loop Deadlines (<code>agentdesk/calendar_sync/</code>):</b> Detected dates stay in 'Pending Confirmation'. Events are pushed to Google Calendar API v3 only when the user explicitly clicks Confirm, storing the event ID for two-way undo.", bullet_style))
-
-    story.append(Paragraph("<b>Expected DPRC Cross-Questions & Your Exact Answers:</b>", h2_style))
-    story.append(Paragraph("<b>Q: What makes this 'Agentic' instead of standard RAG?</b><br/>"
-                           "<i>Answer:</i> Standard RAG is a rigid one-way pipe: Query ➔ Vector Search ➔ Output. Our Agentic RAG treats vector retrieval as just one tool in a multi-tool registry. It can autonomously decide to query documents, run pandas code on a spreadsheet, or check an email inbox across multi-step reasoning rounds.", bullet_style))
-    story.append(Paragraph("<b>Q: How do you protect against Remote Code Execution (RCE) in your spreadsheet tool?</b><br/>"
-                           "<i>Answer:</i> We use Python's <code>ast</code> parser to inspect syntax nodes before execution. If the abstract syntax tree contains calls to built-ins like <code>exec</code>, <code>eval</code>, or imports like <code>subprocess</code> or <code>socket</code>, execution is aborted with a security violation error.", bullet_style))
-
-    story.append(Spacer(1, 8))
-    story.append(HRFlowable(width="100%", thickness=0.5, color=BORDER_COLOR, spaceAfter=8))
-
-    # =========================================================================
-    # SECTION 5: MEMBER 4 IN DETAIL
-    # =========================================================================
-    story.append(KeepTogether([
-        Paragraph("5. Member 4: Database, Security, UI/UX & QA Lead", h1_style),
-        Table([
-            [Paragraph("<b>Role in Plain English:</b><br/>"
-                       "\"I built the secure foundation that everything runs on. I architected our Supabase PostgreSQL and pgvector database, "
-                       "ensured total data privacy using Row-Level Security and encryption, engineered our custom Streamlit interface, "
-                       "and built the automated test suite of 92 passing unit tests that proves our software is stable and bug-free.\"", callout_style)]
-        ], colWidths=[520], style=[
-            ("BACKGROUND", (0, 0), (-1, -1), HIGHLIGHT_BG),
-            ("BOX", (0, 0), (-1, -1), 1, PRIMARY),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-        ]),
-        Spacer(1, 6),
-    ]))
-
-    story.append(Paragraph("<b>Technical Components You Own & Explain:</b>", h2_style))
-    story.append(Paragraph("• <b>Database Architecture (Supabase):</b> Explain why you used Supabase PostgreSQL with <code>pgvector</code> instead of Pinecone + MongoDB. It provides vectors and relational tables in one database, native foreign keys, and <code>ON DELETE CASCADE</code> which prevents 'ghost/orphan vectors' when a file is deleted.", bullet_style))
-    story.append(Paragraph("• <b>Database-Level Privacy (Row Level Security - RLS):</b> Emphasize that user isolation is enforced directly by PostgreSQL policies (<code>auth.uid() = user_id</code>), not just by application code. Even if code has a bug, the database rejects unauthorized reads.", bullet_style))
-    story.append(Paragraph("• <b>Token Encryption:</b> Sensitive OAuth tokens and user API keys are encrypted at rest using <b>Fernet AES-128 encryption</b> (<code>agentdesk/core/security.py</code>) before insertion into database tables.", bullet_style))
-    story.append(Paragraph("• <b>Quality Assurance & Test Suite:</b> Point to the automated test suite in <code>agentdesk/tests/</code>. You wrote <b>92 unit and integration tests</b> covering ingestion, chunking, security, RAG, and agent tools with a 100% pass rate.", bullet_style))
-    story.append(Paragraph("• <b>UI/UX Design System & Driving the Live Demo:</b> Explain the warm cream (<code>#FAF7F2</code>) and terracotta (<code>#C2410C</code>) editorial theme and Material Symbols Rounded icons. You lead the live demonstration during the review.", bullet_style))
-
-    story.append(Paragraph("<b>Expected DPRC Cross-Questions & Your Exact Answers:</b>", h2_style))
-    story.append(Paragraph("<b>Q: Why not use a dedicated vector database like Pinecone?</b><br/>"
-                           "<i>Answer:</i> Dedicated vector databases create the 'Two-Database Problem'—you must synchronize metadata in MongoDB and vectors in Pinecone across multiple network hops. With Supabase pgvector, we perform vector similarity and relational metadata joins in a single SQL query, backed by ACID compliance and zero vendor lock-in.", bullet_style))
-    story.append(Paragraph("<b>Q: What does your automated test suite cover?</b><br/>"
-                           "<i>Answer:</i> Our 92 tests cover parsing edge cases (empty PDFs, corrupt audio), AST sandbox injection blocking, token encryption roundtrips, hybrid search scoring, and API error fallbacks.", bullet_style))
-
-    story.append(Spacer(1, 8))
-    story.append(HRFlowable(width="100%", thickness=0.5, color=BORDER_COLOR, spaceAfter=8))
-
-    # =========================================================================
-    # SECTION 6: LIVE DEMO PROTOCOL & CHEATSHEET
-    # =========================================================================
-    story.append(KeepTogether([
-        Paragraph("6. Step-by-Step Live Demo Protocol (3 Minutes)", h1_style),
-        Paragraph(
-            "During the demo, <b>Member 4 operates the mouse/screen</b>, but <b>all 4 members speak</b> as their respective features appear on screen:",
-            body_style,
-        ),
-        Paragraph("<b>Step 1 (Member 1 speaks):</b> Navigate to Study Workspace. Upload a sample lecture PDF or YouTube link. Show how fast the 1-liner, detailed notes, flashcards, quiz, and 10% interval milestones generate.", bullet_style),
-        Paragraph("<b>Step 2 (Member 2 speaks):</b> Type a conceptual question in the chat bar. Highlight the response and point out the <b>clickable citation bracket</b> (e.g. <code>[Lecture_01.pdf · Page 4]</code>) proving evidence verification without hallucinations.", bullet_style),
-        Paragraph("<b>Step 3 (Member 3 speaks):</b> Switch to the Spreadsheet tab or Inbox Agent. Ask a plain-English question (e.g., <i>'Show top 3 highest scores'</i>) and show the generated Pandas code and chart. Then open Inbox Agent to show prioritized email digests.", bullet_style),
-        Paragraph("<b>Step 4 (Member 4 speaks):</b> Open the Library to show saved study sets and export to Word (.docx) or PDF. Conclude by showing the terminal output with <b>92 passing tests</b> proving system stability.", bullet_style),
-        Spacer(1, 10),
-        Paragraph("<b>Quick Summary Cheatsheet for Review Day:</b>", h2_style),
-    ]))
-
-    summary_data = [
+    roles_summary = [
         [
-            Paragraph("Member", table_hdr_style),
-            Paragraph("One-Line Punchline for Presentation", table_hdr_style),
-            Paragraph("Primary Tech Stack", table_hdr_style),
+            Paragraph("Team Member", table_hdr_style),
+            Paragraph("Official Title", table_hdr_style),
+            Paragraph("Technical Focus Area", table_hdr_style),
+            Paragraph("Speaking Time", table_hdr_style),
         ],
         [
-            Paragraph("<b>Member 1</b>", table_cell_style),
-            Paragraph("\"I built the multi-modal ingestion engine that extracts lectures, PDFs, and videos into structured study aids.\"", table_cell_style),
-            Paragraph("PyMuPDF, python-pptx, yt-dlp, ffmpeg, Whisper Large-v3", table_cell_style),
+            Paragraph("<b>Jai</b>", table_cell_style),
+            Paragraph("System Architect & Ingestion Lead", table_cell_style),
+            Paragraph("Problem Statement, System Overview, Multi-modal Ingestion (PDF, PPTX, Media), Academic Study Engine", table_cell_style),
+            Paragraph("Min 0:00 - 4:00", table_cell_style),
         ],
         [
-            Paragraph("<b>Member 2</b>", table_cell_style),
-            Paragraph("\"I engineered the Hybrid RAG engine with BGE-M3 and Groq LPU inference for sub-3-second cited answers.\"", table_cell_style),
-            Paragraph("BAAI/bge-m3, BM25, Groq (Qwen 2.5/Llama 3.3), Hugging Face", table_cell_style),
+            Paragraph("<b>Krish</b>", table_cell_style),
+            Paragraph("AI Models & Hybrid RAG Specialist", table_cell_style),
+            Paragraph("Adaptive Chunking, BGE-M3 1024-dim Embeddings, Hybrid BM25+Dense Retrieval, Groq vs HF, Offline Fallback", table_cell_style),
+            Paragraph("Min 4:00 - 8:00", table_cell_style),
         ],
         [
-            Paragraph("<b>Member 3</b>", table_cell_style),
-            Paragraph("\"I designed the Agentic loop with AST-sandboxed code execution and automated email/calendar sync.\"", table_cell_style),
-            Paragraph("ReAct Orchestrator, Python AST Sandbox, Gmail OAuth, Google Calendar v3", table_cell_style),
+            Paragraph("<b>Khushi</b>", table_cell_style),
+            Paragraph("Agentic Intelligence & Automation Lead", table_cell_style),
+            Paragraph("ReAct Orchestrator loop, AST-Sandboxed TableQA (Pandas), Gmail NLP Translation, Calendar Sync", table_cell_style),
+            Paragraph("Min 8:00 - 12:00", table_cell_style),
         ],
         [
-            Paragraph("<b>Member 4</b>", table_cell_style),
-            Paragraph("\"I architected the Supabase pgvector database, Row-Level Security, token encryption, and 92/92 test suite.\"", table_cell_style),
-            Paragraph("Supabase pgvector, PostgreSQL RLS, Fernet AES-128, PyTest, Streamlit", table_cell_style),
+            Paragraph("<b>Harshit</b>", table_cell_style),
+            Paragraph("Database, Security, UI/UX & QA Lead", table_cell_style),
+            Paragraph("Supabase pgvector, Row-Level Security, Fernet AES-128 Encryption, 92/92 PyTest suite, Driving Live Demo", table_cell_style),
+            Paragraph("Min 12:00 - 15:00", table_cell_style),
+        ],
+        [
+            Paragraph("<b>All 4 Members</b>", table_cell_style),
+            Paragraph("Live System Demonstration", table_cell_style),
+            Paragraph("Harshit drives the mouse/screen while Jai, Krish, Khushi, and Harshit explain their respective features live.", table_cell_style),
+            Paragraph("Min 15:00 - 18:00", table_cell_style),
         ],
     ]
-    t_summary = Table(summary_data, colWidths=[70, 260, 190])
-    t_summary.setStyle(
+    t_roles = Table(roles_summary, colWidths=[70, 130, 240, 90])
+    t_roles.setStyle(
         TableStyle([
             ("BACKGROUND", (0, 0), (-1, 0), PRIMARY),
             ("ALIGN", (0, 0), (-1, -1), "LEFT"),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, BG_CARD]),
             ("GRID", (0, 0), (-1, -1), 0.5, BORDER_COLOR),
-            ("TOPPADDING", (0, 0), (-1, -1), 4),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ("TOPPADDING", (0, 0), (-1, -1), 3.5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 3.5),
         ])
     )
-    story.append(t_summary)
+    story.append(t_roles)
+    story.append(Spacer(1, 8))
+    story.append(HRFlowable(width="100%", thickness=0.5, color=BORDER_COLOR, spaceAfter=6))
+
+    # =========================================================================
+    # SECTION 3: JAI'S ROLE & VIVA DEFENSE
+    # =========================================================================
+    story.append(Paragraph("3. Jai — System Architect & Ingestion Pipeline Lead", h1_style))
+
+    story.append(Table([
+        [Paragraph("<b>Jai's Role in Plain English:</b><br/>"
+                   "\"I handle how information enters our app and how it gets transformed into study material. "
+                   "Whether a student gives us a 50-page PDF, a slide deck, an MP4 video, or a YouTube lecture, "
+                   "my pipeline extracts the text cleanly and turns it into summaries, flashcards, quizzes, and a chronological video timeline.\"", callout_style)]
+    ], colWidths=[530], style=[
+        ("BACKGROUND", (0, 0), (-1, -1), HIGHLIGHT_BG),
+        ("BOX", (0, 0), (-1, -1), 1, PRIMARY),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+    ]))
+    story.append(Spacer(1, 4))
+
+    story.append(Paragraph("<b>Jai's Presentation Script (What to say during your 4 minutes):</b>", h2_style))
+    story.append(Paragraph("1. <b>Problem:</b> 'Students waste hours scrubbing through 1-hour lecture videos and reading dense 40-page PDFs just to find exam-relevant points.'", bullet_style))
+    story.append(Paragraph("2. <b>Architecture:</b> 'We designed AgentDesk with a modular ingestion engine in <code>agentdesk/ingest/</code> that supports PDFs via <code>PyMuPDF</code>, slides via <code>python-pptx</code>, and video/audio via <code>ffmpeg</code> and OpenAI's <code>Whisper Large-v3</code>.'", bullet_style))
+    story.append(Paragraph("3. <b>Academic Study Engine:</b> 'Once ingested, my pipeline automatically generates an Executive One-Liner, detailed study notes, interactive topic-wise flashcards, 4-option multiple-choice quizzes with explanations, and an academic glossary.'", bullet_style))
+    story.append(Paragraph("4. <b>10% Milestone Progression:</b> 'Our novelty for video lectures is the 10% chronological milestone progression. Instead of a flat summary, our algorithm calculates timestamps at 0%, 10%, 20%...90% duration and pairs each milestone with the exact spoken sentence from Whisper.'", bullet_style))
+
+    story.append(Paragraph("<b>Jai's Cross-Question Defense (Questions Evaluators Will Ask You):</b>", h2_style))
+    story.append(Paragraph("<b>Q1: Why did you use Whisper Large-v3 instead of smaller models or Google Speech API?</b><br/>"
+                           "<i>Your Answer:</i> 'Classroom lectures often have echo, background noise, and varying professor accents. Whisper Large-v3 has the lowest Word Error Rate (WER) across noisy academic environments, and running it with 16kHz mono audio gives exact word-level timestamps.'", bullet_style))
+    story.append(Paragraph("<b>Q2: Why do you delete raw video files after transcription?</b><br/>"
+                           "<i>Your Answer:</i> 'Video files are 500MB to 2GB each. Storing them would quickly exhaust server disk quotas. Since our knowledge engine only needs the semantic text, timestamps, and embeddings, we store 100% of the intellectual value in Supabase while eliminating 99% of storage overhead.'", bullet_style))
+    story.append(Paragraph("<b>Q3: How do you extract text from complex multi-column PDFs?</b><br/>"
+                           "<i>Your Answer:</i> 'We use PyMuPDF (fitz) with bounding-box extraction. It respects column flow and line spacing so text from two side-by-side columns does not get merged into a jumbled sentence.'", bullet_style))
+
+    story.append(Spacer(1, 8))
+    story.append(HRFlowable(width="100%", thickness=0.5, color=BORDER_COLOR, spaceAfter=6))
+
+    # =========================================================================
+    # SECTION 4: KRISH'S ROLE & VIVA DEFENSE
+    # =========================================================================
+    story.append(Paragraph("4. Krish — AI Models & Hybrid RAG Specialist", h1_style))
+
+    story.append(Table([
+        [Paragraph("<b>Krish's Role in Plain English:</b><br/>"
+                   "\"I built the brain and search engine of the system. I cut documents into smart chunks, turn them into mathematical vectors, "
+                   "and search them so the AI answers student questions with exact page citations without hallucinating. "
+                   "I also chose the fastest AI models and built an offline fallback so our app never crashes even if the internet drops.\"", callout_style)]
+    ], colWidths=[530], style=[
+        ("BACKGROUND", (0, 0), (-1, -1), HIGHLIGHT_BG),
+        ("BOX", (0, 0), (-1, -1), 1, PRIMARY),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+    ]))
+    story.append(Spacer(1, 4))
+
+    story.append(Paragraph("<b>Krish's Presentation Script (What to say during your 4 minutes):</b>", h2_style))
+    story.append(Paragraph("1. <b>Adaptive Chunking:</b> 'We split documents into 600-token chunks with an 80-token overlap. The overlap ensures that critical sentences at chunk boundaries are never cut in half.'", bullet_style))
+    story.append(Paragraph("2. <b>Embeddings (BAAI/bge-m3):</b> 'We chose BGE-M3 because it creates 1024-dimensional vectors with an 8,192-token context window. Traditional models like MiniLM truncate at 256 tokens, which destroys context in long academic paragraphs.'", bullet_style))
+    story.append(Paragraph("3. <b>Hybrid Retrieval:</b> 'Standard RAG only uses vector search, which often misses exact technical terms or formulas like 'ECE402' or 'Theorem 3.1'. We combined dense cosine similarity with BM25 keyword matching for maximum precision.'", bullet_style))
+    story.append(Paragraph("4. <b>Model Selection (Groq LPU):</b> 'We chose Groq's LPU engine running Qwen 2.5 / LLaMA 3.3. It generates responses at 450–650 tokens per second with zero cold starts, generating complete study guides in under 3 seconds.'", bullet_style))
+    story.append(Paragraph("5. <b>Offline Extractive Fallback:</b> 'If internet or API limits fail, our system automatically falls back to our local Extractive NLP engine, using TF-IDF frequency scoring to generate notes, flashcards, and quizzes offline in 50ms.'", bullet_style))
+
+    story.append(Paragraph("<b>Krish's Cross-Question Defense (Questions Evaluators Will Ask You):</b>", h2_style))
+    story.append(Paragraph("<b>Q1: What is the difference between Dense Retrieval and Hybrid Retrieval?</b><br/>"
+                           "<i>Your Answer:</i> 'Dense retrieval searches by semantic meaning (e.g., 'automobile' matches 'car'). BM25 searches by exact keyword frequency. Dense search is great for concepts, but fails on exact codes, acronyms, or formulas. Hybrid search combines both scores so you get semantic understanding without losing exact keyword precision.'", bullet_style))
+    story.append(Paragraph("<b>Q2: Why did you choose Groq instead of Hugging Face Inference API?</b><br/>"
+                           "<i>Your Answer:</i> 'Hugging Face serverless models have 30–120 second cold starts, 15–35 tokens/sec throughput, and return HTTP 402/503 errors on 70B models. Groq LPUs deliver 500+ tokens/sec with zero cold starts, enabling multi-chunk map-reduce in parallel.'", bullet_style))
+    story.append(Paragraph("<b>Q3: How can you generate a quiz without an AI model during an API outage?</b><br/>"
+                           "<i>Your Answer:</i> 'Our extractive fallback scores all sentences by keyword frequency, extracts core definition sentences, and formats them into pedagogical question templates. The correct answer is the source sentence, and distractors are mined from other high-scoring sections of the text.'", bullet_style))
+
+    story.append(Spacer(1, 8))
+    story.append(HRFlowable(width="100%", thickness=0.5, color=BORDER_COLOR, spaceAfter=6))
+
+    # =========================================================================
+    # SECTION 5: KHUSHI'S ROLE & VIVA DEFENSE
+    # =========================================================================
+    story.append(Paragraph("5. Khushi — Agentic Intelligence & Automation Lead", h1_style))
+
+    story.append(Table([
+        [Paragraph("<b>Khushi's Role in Plain English:</b><br/>"
+                   "\"I turned our project from a simple search bar into an active AI Agent. "
+                   "My system has a reasoning loop where the AI decides what tools to call, safely executes Python code to analyze Excel sheets, "
+                   "searches Gmail in plain English, and automatically extracts assignment deadlines for Google Calendar.\"", callout_style)]
+    ], colWidths=[530], style=[
+        ("BACKGROUND", (0, 0), (-1, -1), HIGHLIGHT_BG),
+        ("BOX", (0, 0), (-1, -1), 1, PRIMARY),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+    ]))
+    story.append(Spacer(1, 4))
+
+    story.append(Paragraph("<b>Khushi's Presentation Script (What to say during your 4 minutes):</b>", h2_style))
+    story.append(Paragraph("1. <b>Agentic Orchestration:</b> 'Standard RAG only retrieves text. AgentDesk implements an autonomous ReAct reasoning loop in <code>agentdesk/agent/orchestrator.py</code> that can call up to 5 rounds of tools dynamically.'", bullet_style))
+    story.append(Paragraph("2. <b>Tool Registry:</b> 'The LLM has access to 4 registered tools: <code>search_documents</code> (RAG), <code>query_spreadsheet</code> (Python TableQA), <code>search_inbox</code> (Gmail), and <code>sync_calendar</code> (Google Calendar).' ", bullet_style))
+    story.append(Paragraph("3. <b>AST-Sandboxed Spreadsheet Analyst:</b> 'When a user asks a question about an Excel sheet, the agent writes Python/pandas code. Crucially, before running it, our Abstract Syntax Tree (AST) validator checks the code tree and blocks dangerous calls like <code>os</code>, <code>sys</code>, <code>subprocess</code>, or file deletion.'", bullet_style))
+    story.append(Paragraph("4. <b>Inbox Agent & Calendar Sync:</b> 'Students can search their email in plain English (e.g., 'mails from professor about quiz'). Our translator converts this to RFC 822 Gmail queries with read-only OAuth, extracts deadlines, and lets the student sync them to Google Calendar with one click.'", bullet_style))
+
+    story.append(Paragraph("<b>Khushi's Cross-Question Defense (Questions Evaluators Will Ask You):</b>", h2_style))
+    story.append(Paragraph("<b>Q1: What exactly makes your RAG 'Agentic'?</b><br/>"
+                           "<i>Your Answer:</i> 'In standard RAG, the retrieval step is hardcoded. In Agentic RAG, retrieval is treated as one tool inside a multi-turn reasoning loop. The agent inspects user intent, decides whether it needs documents, email, or a spreadsheet, and can chain multiple tools across multi-step queries.'", bullet_style))
+    story.append(Paragraph("<b>Q2: How do you prevent users or the LLM from executing malicious Python code?</b><br/>"
+                           "<i>Your Answer:</i> 'We built compile-time AST inspection using Python's <code>ast</code> module. It parses the code syntax tree before execution. If it detects imports like <code>subprocess</code>, <code>socket</code>, or builtins like <code>eval</code>, <code>exec</code>, or <code>open</code>, it raises a security violation and aborts.'", bullet_style))
+    story.append(Paragraph("<b>Q3: Why do you require Human-in-the-Loop confirmation before syncing to Google Calendar?</b><br/>"
+                           "<i>Your Answer:</i> 'Autonomous agents should not make irreversible external changes without user consent. We keep extracted deadlines in 'Pending Confirmation' status so the student verifies the date before an event is created in their calendar.'", bullet_style))
+
+    story.append(Spacer(1, 8))
+    story.append(HRFlowable(width="100%", thickness=0.5, color=BORDER_COLOR, spaceAfter=6))
+
+    # =========================================================================
+    # SECTION 6: HARSHIT'S ROLE & VIVA DEFENSE
+    # =========================================================================
+    story.append(Paragraph("6. Harshit — Database, Security, UI/UX & QA Lead", h1_style))
+
+    story.append(Table([
+        [Paragraph("<b>Harshit's Role in Plain English:</b><br/>"
+                   "\"I built the secure foundation that the entire application runs on. I architected our Supabase database, "
+                   "ensured strict user privacy so no student can ever view another student's files, styled our custom Streamlit interface, "
+                   "and built our automated test suite of 92 passing tests that proves our software is reliable and bug-free.\"", callout_style)]
+    ], colWidths=[530], style=[
+        ("BACKGROUND", (0, 0), (-1, -1), HIGHLIGHT_BG),
+        ("BOX", (0, 0), (-1, -1), 1, PRIMARY),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+    ]))
+    story.append(Spacer(1, 4))
+
+    story.append(Paragraph("<b>Harshit's Presentation Script (What to say during your 3 minutes):</b>", h2_style))
+    story.append(Paragraph("1. <b>Database Architecture (Supabase pgvector):</b> 'We chose Supabase PostgreSQL with the <code>pgvector</code> extension. Storing both vector embeddings and relational metadata in one database solves the 'Two-Database Problem' and supports SQL joins with ACID transactions.'", bullet_style))
+    story.append(Paragraph("2. <b>Database-Level Security (RLS):</b> 'We enforce Row-Level Security (RLS) directly inside PostgreSQL (<code>auth.uid() = user_id</code>). This guarantees that user isolation is enforced by the database engine itself, not just application code.'", bullet_style))
+    story.append(Paragraph("3. <b>Token Encryption:</b> 'Sensitive Google OAuth refresh tokens and API keys are encrypted at rest using <b>Fernet AES-128 encryption</b> before being written to the database.'", bullet_style))
+    story.append(Paragraph("4. <b>Test Engineering (92/92 Passing):</b> 'To ensure software stability, we built an automated test suite of <b>92 PyTest unit and integration tests</b> covering ingestion, security, RAG, and agent tools with a 100% pass rate.'", bullet_style))
+    story.append(Paragraph("5. <b>UI/UX Design System:</b> 'We customized Streamlit with a clean editorial theme (Warm Cream <code>#FAF7F2</code> and Terracotta <code>#C2410C</code>) and Material Symbols Rounded icons for a professional desktop experience.'", bullet_style))
+
+    story.append(Paragraph("<b>Harshit's Cross-Question Defense (Questions Evaluators Will Ask You):</b>", h2_style))
+    story.append(Paragraph("<b>Q1: Why use Supabase pgvector instead of a dedicated vector database like Pinecone?</b><br/>"
+                           "<i>Your Answer:</i> 'Pinecone requires managing two separate databases—vectors in Pinecone and metadata in MongoDB. If a vector is deleted in Pinecone but fails in MongoDB, data gets corrupt. Supabase gives us atomic transactions, foreign keys, and <code>ON DELETE CASCADE</code>, wiping chunks and embeddings in one step.'", bullet_style))
+    story.append(Paragraph("<b>Q2: How does Row-Level Security (RLS) protect student data?</b><br/>"
+                           "<i>Your Answer:</i> 'In typical apps, data isolation is checked in Python code using <code>WHERE user_id = ...</code>. If a developer makes a bug, data leaks. With RLS, the PostgreSQL engine itself blocks unauthorized queries at the database kernel level based on the authenticated user JWT.'", bullet_style))
+    story.append(Paragraph("<b>Q3: What did your 92 test cases cover?</b><br/>"
+                           "<i>Your Answer:</i> 'Our test suite covers 8 phases: configuration validation, corrupted file handling, token encryption/decryption roundtrips, AST sandbox injection blocking, hybrid search scoring, and API error fallback recovery.'", bullet_style))
+
+    story.append(Spacer(1, 8))
+    story.append(HRFlowable(width="100%", thickness=0.5, color=BORDER_COLOR, spaceAfter=6))
+
+    # =========================================================================
+    # SECTION 7: STEP-BY-STEP LIVE DEMO PROTOCOL
+    # =========================================================================
+    story.append(KeepTogether([
+        Paragraph("7. Step-by-Step Live Demo Protocol (3 Minutes)", h1_style),
+        Paragraph(
+            "<b>Golden Rule for Demo:</b> Harshit operates the mouse and keyboard on the projector screen, while each team member speaks when their feature is demonstrated:",
+            body_style,
+        ),
+        Paragraph("• <b>Step 1 (Jai speaks):</b> Open <b>Study Workspace</b>. Ingest a sample PDF / YouTube link. Show how fast the 1-liner overview, detailed notes, topic-wise flashcards, quiz, and 10% milestone timeline appear on screen.", bullet_style),
+        Paragraph("• <b>Step 2 (Krish speaks):</b> Type a conceptual question in the document chat. Point out the <b>clickable citation bracket</b> (e.g. <code>[Lecture_01.pdf · Page 4]</code>) proving evidence verification without hallucinations.", bullet_style),
+        Paragraph("• <b>Step 3 (Khushi speaks):</b> Switch to the Spreadsheet tab and ask a plain-English question (e.g. <i>'What is the highest score by region?'</i>). Show the generated Pandas code and chart. Then open Inbox Agent to show prioritized email digests.", bullet_style),
+        Paragraph("• <b>Step 4 (Harshit speaks):</b> Open <b>Library</b> to show saved study bundles and export to Word (.docx) or PDF. Conclude by showing the terminal window running <code>python -m pytest agentdesk/tests/ -q</code> showing <b>92 passed</b>.", bullet_style),
+        Spacer(1, 8),
+        Paragraph("8. Emergency Survival Guide for Difficult Committee Questions", h1_style),
+        Paragraph("• <b>If asked something nobody knows:</b> Say: <i>'That is an excellent research question, Sir/Ma'am. In our current architecture we prioritized sub-3-second latency and AST sandboxing, but integrating [their suggestion] is a promising direction for Phase 2 of our roadmap.'</i>", bullet_style),
+        Paragraph("• <b>If asked about cost:</b> Say: <i>'AgentDesk was built with zero-cost sustainability in mind: Groq free tier, open-weights Qwen 2.5, Supabase free tier, and an offline extractive NLP fallback that costs $0.00.'</i>", bullet_style),
+        Paragraph("• <b>If asked why not LangChain / LlamaIndex:</b> Say: <i>'LangChain introduces heavy abstractions and hidden overhead. We engineered custom, lightweight orchestrators and retrievers directly, giving us complete control over latency, AST security, and error recovery.'</i>", bullet_style),
+    ]))
 
     doc.build(story, canvasmaker=NumberedCanvas)
-    print(f"Successfully generated PDF at: {filename}")
+    print(f"Successfully generated updated PDF at: {filename}")
 
 
 if __name__ == "__main__":
