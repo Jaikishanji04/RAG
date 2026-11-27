@@ -371,12 +371,12 @@ def render_grid(source_filter: str | None = None, grid_key: str = "all"):
 
             btn_col1, btn_col2 = st.columns([2, 1])
             with btn_col1:
-                if st.button("Open Item", icon=":material/open_in_new:", key=f"open_{it['id']}"):
+                if st.button("Open Item", icon=":material/open_in_new:", key=f"open_{grid_key}_{it['id']}"):
                     st.session_state["selected_item_id"] = it["id"]
                     st.rerun()
             with btn_col2:
                 fav_btn_icon = ":material/star:" if it.get("favorite") else ":material/star_border:"
-                if st.button("Fav" if it.get("favorite") else "Star", icon=fav_btn_icon, key=f"fav_{it['id']}"):
+                if st.button("Fav" if it.get("favorite") else "Star", icon=fav_btn_icon, key=f"fav_{grid_key}_{it['id']}"):
                     lib_repo.update_item(it["id"], user_id, favorite=not it.get("favorite"))
                     st.rerun()
 
